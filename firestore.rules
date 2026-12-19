@@ -1,0 +1,364 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.size() >= 5
+        && request.auth.token.email.size() <= 120;
+    }
+
+    function emailToKey(email) {
+      return email.lower()
+        .replace('@', '_at_')
+        .replace('\\.', '_dot_')
+        .replace('\\+', '_plus_');
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email.lower() == 'cimaragaspkm@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStaff() {
+      return isAdmin() || (
+        isVerifiedEmail()
+        && exists(/databases/$(database)/documents/staff/$(emailToKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/staff/$(emailToKey(request.auth.token.email))).data.active == true
+        && get(/databases/$(database)/documents/staff/$(emailToKey(request.auth.token.email))).data.email == request.auth.token.email.lower()
+      );
+    }
+
+    function isValidSymptomsList(listVal) {
+      return listVal is list
+        && listVal.size() <= 10
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 60))
+        && listVal.hasOnly([
+          'Demam',
+          'Menggigil',
+          'Berkeringat Dingin',
+          'Sakit Kepala',
+          'Nyeri Otot/Sendi',
+          'Mual/Muntah',
+          'Lemas / Tidak Nafsu Makan',
+          'Tidak Ada Gejala'
+        ]);
+    }
+
+    // Validation blueprint: ScreeningReport (synchronized with firebase-blueprint.json)
+    function isValidScreeningReport(data) {
+      return data.keys().hasAll([
+          'referenceCode', 'fullName', 'age', 'gender', 'phone', 'currentAddress',
+          'originName', 'originCountry', 'originScope', 'endemicityLevel', 'apiValue',
+          'arrivalDate', 'stayDuration', 'travelPurpose', 'symptoms', 'hasFever',
+          'previousMalaria', 'tookProphylaxis', 'additionalNotes', 'priority',
+          'status', 'scheduledDate', 'labResult', 'plasmodiumType', 'staffNotes',
+          'handledByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'referenceCode', 'fullName', 'age', 'gender', 'phone', 'currentAddress',
+          'originName', 'originCountry', 'originScope', 'endemicityLevel', 'apiValue',
+          'arrivalDate', 'stayDuration', 'travelPurpose', 'symptoms', 'hasFever',
+          'previousMalaria', 'tookProphylaxis', 'additionalNotes', 'priority',
+          'status', 'scheduledDate', 'labResult', 'plasmodiumType', 'staffNotes',
+          'handledByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.referenceCode is string
+        && data.referenceCode.size() >= 5
+        && data.referenceCode.size() <= 24
+        && data.referenceCode.matches('^[A-Z0-9\\-]+$')
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.age is number
+        && data.age >= 0
+        && data.age <= 120
+        && data.gender in ['laki-laki', 'perempuan']
+        && data.phone is string
+        && data.phone.size() >= 6
+        && data.phone.size() <= 24
+        && data.phone.matches('^[0-9+\\-\\s()]+$')
+        && data.currentAddress is string
+        && data.currentAddress.size() >= 5
+        && data.currentAddress.size() <= 300
+        && data.originName is string
+        && data.originName.size() >= 2
+        && data.originName.size() <= 160
+        && data.originCountry is string
+        && data.originCountry.size() >= 2
+        && data.originCountry.size() <= 100
+        && data.originScope in ['indonesia', 'luar_negeri']
+        && data.endemicityLevel in ['tinggi', 'sedang', 'rendah', 'bebas', 'tidak_diketahui']
+        && data.apiValue is string
+        && data.apiValue.size() <= 40
+        && data.arrivalDate is string
+        && data.arrivalDate.size() >= 8
+        && data.arrivalDate.size() <= 16
+        && data.arrivalDate.matches('^[0-9\\-]+$')
+        && data.stayDuration is string
+        && data.stayDuration.size() <= 60
+        && data.travelPurpose in ['pekerja', 'pendatang', 'mudik', 'pelajar', 'wisata', 'dinas', 'lainnya']
+        && isValidSymptomsList(data.symptoms)
+        && data.hasFever is bool
+        && data.previousMalaria is bool
+        && data.tookProphylaxis is bool
+        && data.additionalNotes is string
+        && data.additionalNotes.size() <= 500
+        && data.priority in ['tinggi', 'sedang', 'rendah']
+        && data.status in ['menunggu', 'terjadwal', 'selesai']
+        && data.scheduledDate is string
+        && data.scheduledDate.size() <= 16
+        && (data.scheduledDate == '' || data.scheduledDate.matches('^[0-9\\-]+$'))
+        && data.labResult in ['belum', 'negatif', 'positif_rdt', 'positif_mikroskopis']
+        && data.plasmodiumType in ['tidak_ada', 'falciparum', 'vivax', 'malariae', 'ovale', 'knowlesi', 'mix']
+        && data.staffNotes is string
+        && data.staffNotes.size() <= 600
+        && data.handledByEmail is string
+        && data.handledByEmail.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: RegionOverride
+    function isValidRegionOverride(data) {
+      return data.keys().hasAll([
+          'name', 'parentRegion', 'country', 'scope', 'level', 'api',
+          'lat', 'lng', 'notes', 'source', 'updatedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'parentRegion', 'country', 'scope', 'level', 'api',
+          'lat', 'lng', 'notes', 'source', 'updatedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && data.parentRegion is string
+        && data.parentRegion.size() <= 120
+        && data.country is string
+        && data.country.size() >= 2
+        && data.country.size() <= 100
+        && data.scope in ['indonesia', 'luar_negeri']
+        && data.level in ['tinggi', 'sedang', 'rendah', 'bebas']
+        && data.api is number
+        && data.api >= 0
+        && data.api <= 5000
+        && data.lat is number
+        && data.lat >= -90
+        && data.lat <= 90
+        && data.lng is number
+        && data.lng >= -180
+        && data.lng <= 180
+        && data.notes is string
+        && data.notes.size() <= 400
+        && data.source is string
+        && data.source.size() <= 120
+        && data.updatedByEmail is string
+        && data.updatedByEmail.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: PublicSettings
+    function isValidPublicSettings(data) {
+      return data.keys().hasAll([
+          'puskesmasName', 'address', 'serviceHours', 'whatsappNumber',
+          'hotlineNote', 'updatedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'puskesmasName', 'address', 'serviceHours', 'whatsappNumber',
+          'hotlineNote', 'updatedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.puskesmasName is string
+        && data.puskesmasName.size() >= 2
+        && data.puskesmasName.size() <= 120
+        && data.address is string
+        && data.address.size() <= 300
+        && data.serviceHours is string
+        && data.serviceHours.size() <= 160
+        && data.whatsappNumber is string
+        && data.whatsappNumber.size() <= 24
+        && data.whatsappNumber.matches('^[0-9+\\-\\s]*$')
+        && data.hotlineNote is string
+        && data.hotlineNote.size() <= 300
+        && data.updatedByEmail is string
+        && data.updatedByEmail.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: StaffMember
+    function isValidStaffMember(data) {
+      return data.keys().hasAll([
+          'email', 'name', 'role', 'active', 'addedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'email', 'name', 'role', 'active', 'addedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && data.role == 'petugas'
+        && data.active is bool
+        && data.addedByEmail is string
+        && data.addedByEmail.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Screening Reports (PII strictly restricted to verified staff & admin)
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isStaff();
+      allow list: if isStaff();
+
+      // Citizens submit screening reports publicly with strict schema & initial-state locking
+      allow create: if isValidId(reportId)
+        && isValidScreeningReport(incoming())
+        && incoming().status == 'menunggu'
+        && incoming().scheduledDate == ''
+        && incoming().labResult == 'belum'
+        && incoming().plasmodiumType == 'tidak_ada'
+        && incoming().staffNotes == ''
+        && incoming().handledByEmail == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Action-based staff follow-up updates with immutable citizen fields and terminal lock
+      allow update: if isValidId(reportId)
+        && isValidScreeningReport(incoming())
+        && isStaff()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().handledByEmail == request.auth.token.email.lower()
+        && (existing().status != 'selesai' || isAdmin())
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'scheduledDate', 'labResult', 'plasmodiumType',
+            'staffNotes', 'handledByEmail', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // 2. Public Malaria Zone Overrides (public read for map, admin-only write)
+    match /regionOverrides/{regionId} {
+      allow get: if isValidId(regionId);
+      allow list: if true;
+
+      allow create: if isValidId(regionId)
+        && isValidRegionOverride(incoming())
+        && isAdmin()
+        && incoming().updatedByEmail == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(regionId)
+        && isValidRegionOverride(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedByEmail == request.auth.token.email.lower()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'parentRegion', 'country', 'scope', 'level', 'api',
+          'lat', 'lng', 'notes', 'source', 'updatedByEmail', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(regionId) && isAdmin();
+    }
+
+    // 3. Public Puskesmas Settings (public read for contact & WA button, admin-only write)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'public';
+      allow list: if false;
+
+      allow create: if isValidId(settingId)
+        && settingId == 'public'
+        && isValidPublicSettings(incoming())
+        && isAdmin()
+        && incoming().updatedByEmail == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && settingId == 'public'
+        && isValidPublicSettings(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedByEmail == request.auth.token.email.lower()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'puskesmasName', 'address', 'serviceHours', 'whatsappNumber',
+          'hotlineNote', 'updatedByEmail', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 4. Staff Email Allowlist (keyed by emailToKey(email))
+    match /staff/{staffKey} {
+      allow get: if isValidId(staffKey) && (
+        isAdmin() || (
+          isVerifiedEmail() && staffKey == emailToKey(request.auth.token.email)
+        )
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidId(staffKey)
+        && isValidStaffMember(incoming())
+        && isAdmin()
+        && staffKey == emailToKey(incoming().email)
+        && incoming().email == incoming().email.lower()
+        && incoming().addedByEmail == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(staffKey)
+        && isValidStaffMember(incoming())
+        && isAdmin()
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(staffKey) && isAdmin();
+    }
+
+    // 5. Additional Admins Marker Collection
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}

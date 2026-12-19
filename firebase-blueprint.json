@@ -1,0 +1,404 @@
+{
+  "entities": {
+    "ScreeningReport": {
+      "title": "ScreeningReport",
+      "description": "Laporan skrining surveilans migrasi malaria dari warga atau pendatang untuk ditindaklanjuti oleh petugas Puskesmas.",
+      "type": "object",
+      "properties": {
+        "referenceCode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Kode referensi unik laporan, mis. SM-2612-ABCD."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nama lengkap pelapor."
+        },
+        "age": {
+          "type": "number",
+          "description": "Usia pelapor dalam tahun (0 - 120)."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["laki-laki", "perempuan"],
+          "description": "Jenis kelamin pelapor."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]+$",
+          "description": "Nomor WhatsApp atau telepon aktif."
+        },
+        "currentAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300,
+          "description": "Alamat domisili saat ini di wilayah kerja Puskesmas."
+        },
+        "originName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Nama daerah/kabupaten/kota/negara asal perjalanan."
+        },
+        "originCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Negara asal perjalanan."
+        },
+        "originScope": {
+          "type": "string",
+          "enum": ["indonesia", "luar_negeri"],
+          "description": "Lingkup daerah asal: dalam negeri atau luar negeri."
+        },
+        "endemicityLevel": {
+          "type": "string",
+          "enum": ["tinggi", "sedang", "rendah", "bebas", "tidak_diketahui"],
+          "description": "Strata endemisitas malaria daerah asal."
+        },
+        "apiValue": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Nilai API / insiden malaria per 1.000 penduduk sebagai teks ringkas."
+        },
+        "arrivalDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16,
+          "pattern": "^[0-9\\-]+$",
+          "description": "Tanggal tiba atau kembali (YYYY-MM-DD)."
+        },
+        "stayDuration": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Lama tinggal atau berkunjung di daerah asal."
+        },
+        "travelPurpose": {
+          "type": "string",
+          "enum": ["pekerja", "pendatang", "mudik", "pelajar", "wisata", "dinas", "lainnya"],
+          "description": "Tujuan perjalanan atau status mobilitas."
+        },
+        "symptoms": {
+          "type": "array",
+          "description": "Daftar gejala klinis yang dialami (maksimal 10 item)."
+        },
+        "hasFever": {
+          "type": "boolean",
+          "description": "Indikator mengalami demam."
+        },
+        "previousMalaria": {
+          "type": "boolean",
+          "description": "Riwayat pernah sakit malaria sebelumnya."
+        },
+        "tookProphylaxis": {
+          "type": "boolean",
+          "description": "Riwayat minum obat pencegahan malaria."
+        },
+        "additionalNotes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Catatan tambahan dari pelapor."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["tinggi", "sedang", "rendah"],
+          "description": "Prioritas tindak lanjut skrining otomatis."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["menunggu", "terjadwal", "selesai"],
+          "description": "Status penanganan laporan oleh petugas Puskesmas."
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Tanggal jadwal pemeriksaan di Puskesmas (YYYY-MM-DD atau kosong)."
+        },
+        "labResult": {
+          "type": "string",
+          "enum": ["belum", "negatif", "positif_rdt", "positif_mikroskopis"],
+          "description": "Hasil pemeriksaan laboratorium malaria."
+        },
+        "plasmodiumType": {
+          "type": "string",
+          "enum": ["tidak_ada", "falciparum", "vivax", "malariae", "ovale", "knowlesi", "mix"],
+          "description": "Jenis spesies Plasmodium jika hasil positif."
+        },
+        "staffNotes": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Catatan tindak lanjut, PE, atau cross-notification petugas."
+        },
+        "handledByEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email petugas Puskesmas terakhir yang menindaklanjuti."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat laporan dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat laporan terakhir diperbarui."
+        }
+      },
+      "required": [
+        "referenceCode",
+        "fullName",
+        "age",
+        "gender",
+        "phone",
+        "currentAddress",
+        "originName",
+        "originCountry",
+        "originScope",
+        "endemicityLevel",
+        "apiValue",
+        "arrivalDate",
+        "stayDuration",
+        "travelPurpose",
+        "symptoms",
+        "hasFever",
+        "previousMalaria",
+        "tookProphylaxis",
+        "additionalNotes",
+        "priority",
+        "status",
+        "scheduledDate",
+        "labResult",
+        "plasmodiumType",
+        "staffNotes",
+        "handledByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegionOverride": {
+      "title": "RegionOverride",
+      "description": "Pembaruan atau penambahan status endemisitas malaria wilayah Indonesia atau negara luar negeri oleh Admin Puskesmas.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nama kabupaten/kota, provinsi, atau negara."
+        },
+        "parentRegion": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Provinsi (untuk Indonesia) atau kawasan/benua (untuk global)."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nama negara."
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["indonesia", "luar_negeri"],
+          "description": "Lingkup wilayah."
+        },
+        "level": {
+          "type": "string",
+          "enum": ["tinggi", "sedang", "rendah", "bebas"],
+          "description": "Strata endemisitas malaria sesuai Permenkes No. 22/2022."
+        },
+        "api": {
+          "type": "number",
+          "description": "Nilai API atau insiden per 1.000 penduduk."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Garis lintang."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Garis bujur."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Catatan epidemiologi atau informasi daerah risiko."
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Sumber data (mis. Dinkes 2025 / SISMAL / WHO)."
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email admin yang memperbarui data."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "parentRegion",
+        "country",
+        "scope",
+        "level",
+        "api",
+        "lat",
+        "lng",
+        "notes",
+        "source",
+        "updatedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicSettings": {
+      "title": "PublicSettings",
+      "description": "Profil publik Puskesmas dan nomor WhatsApp tujuan pelaporan warga.",
+      "type": "object",
+      "properties": {
+        "puskesmasName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "serviceHours": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "hotlineNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "puskesmasName",
+        "address",
+        "serviceHours",
+        "whatsappNumber",
+        "hotlineNote",
+        "updatedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Daftar petugas Puskesmas yang diizinkan mengakses dashboard laporan skrining malaria.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["petugas"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "addedByEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "name",
+        "role",
+        "active",
+        "addedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Penanda admin tambahan berdasarkan UID Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ScreeningReport" },
+      "description": "Koleksi laporan skrining surveilans migrasi warga. Pembuatan bersifat publik dengan validasi ketat; baca/daftar/ubah khusus petugas & admin terverifikasi."
+    },
+    "/regionOverrides/{regionId}": {
+      "schema": { "$ref": "#/entities/RegionOverride" },
+      "description": "Data tambahan atau pembaruan strata endemisitas wilayah yang dibaca publik oleh peta dan diubah khusus admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PublicSettings" },
+      "description": "Konfigurasi publik Puskesmas (nama, alamat, jam layanan, nomor WhatsApp petugas)."
+    },
+    "/staff/{staffKey}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Daftar petugas Puskesmas terverifikasi yang dapat mengakses dashboard laporan skrining."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Rekam UID admin tambahan."
+    }
+  }
+}

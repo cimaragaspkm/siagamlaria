@@ -1,0 +1,6 @@
+{
+  "name": "SiagaMalaria",
+  "description": "Peta risiko endemisitas malaria dalam dan luar negeri berbasis OpenStreetMap & WHO, formulir skrining surveilans migrasi mandiri, notifikasi WhatsApp/Telegram, dan dashboard tindak lanjut petugas Puskesmas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
