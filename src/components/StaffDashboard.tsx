@@ -1,14 +1,30 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  EmailAuthProvider,
+  createUserWithEmailAndPassword,
+  linkWithCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updatePassword,
+  type User,
+} from 'firebase/auth';
 import {
   CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   Lock,
   LogOut,
+  MailCheck,
   MapPin,
   MessageCircle,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Shield,
@@ -67,6 +83,34 @@ interface StaffDashboardProps {
 }
 
 type StaffTab = 'laporan' | 'zona' | 'pengaturan';
+type AuthMode = 'login' | 'register' | 'reset';
+
+function mapFirebaseAuthError(err: unknown): string {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+  switch (code) {
+    case 'auth/operation-not-allowed':
+      return 'Login Email & Password belum diaktifkan di Firebase Console. Aktifkan di Authentication → Sign-in method → Email/Password.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Email atau password salah. Periksa kembali atau gunakan Lupa Password.';
+    case 'auth/email-already-in-use':
+      return 'Email sudah terdaftar. Silakan pilih tab Masuk, atau gunakan Lupa Password untuk membuat password khusus.';
+    case 'auth/weak-password':
+      return 'Password terlalu lemah. Gunakan minimal 6 karakter.';
+    case 'auth/invalid-email':
+      return 'Format alamat email tidak valid.';
+    case 'auth/too-many-requests':
+      return 'Terlalu banyak percobaan. Tunggu beberapa saat lalu coba kembali.';
+    case 'auth/requires-recent-login':
+      return 'Demi keamanan, silakan keluar lalu masuk kembali sebelum mengubah password.';
+    case 'auth/provider-already-linked':
+      return 'Email ini sudah memiliki password. Silakan isi untuk memperbarui password.';
+    default:
+      return 'Proses masuk gagal. Pastikan koneksi internet aktif dan coba kembali.';
+  }
+}
 
 export function StaffDashboard({
   authReady,
@@ -78,12 +122,28 @@ export function StaffDashboard({
   onOverridesChanged,
 }: StaffDashboardProps) {
   const [signingIn, setSigningIn] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>('login');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginConfirmPassword, setLoginConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [verifyTick, setVerifyTick] = useState(0);
+  const [checkingVerify, setCheckingVerify] = useState(false);
 
   const [checkingRole, setCheckingRole] = useState(false);
   const [isStaffMember, setIsStaffMember] = useState(false);
 
-  const isAdminUser = isInitialAdmin(user?.email, user?.emailVerified);
+  // Custom password management (inside Settings tab)
+  const [newAccountPassword, setNewAccountPassword] = useState('');
+  const [confirmAccountPassword, setConfirmAccountPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
+  const emailVerified = Boolean(user?.emailVerified || verifyTick > 0 && auth.currentUser?.emailVerified);
+  const isAdminUser = isInitialAdmin(user?.email, emailVerified);
   const hasAccess = isAdminUser || isStaffMember;
 
   const [activeTab, setActiveTab] = useState<StaffTab>('laporan');
@@ -163,7 +223,7 @@ export function StaffDashboard({
       setCheckingRole(false);
       return;
     }
-    if (!user.email || !user.emailVerified) {
+    if (!user.email || !emailVerified) {
       setIsStaffMember(false);
       setCheckingRole(false);
       return;
@@ -179,7 +239,7 @@ export function StaffDashboard({
     return () => {
       active = false;
     };
-  }, [authReady, user, isAdminUser]);
+  }, [authReady, user, isAdminUser, emailVerified, verifyTick]);
 
   // Subscribe to screening reports only after authReady + verified staff/admin access
   useEffect(() => {
@@ -221,18 +281,144 @@ export function StaffDashboard({
       .catch(() => setTelegramConfigured(null));
   }, [isAdminUser, activeTab]);
 
-  const handleSignIn = async () => {
+  const handleEmailAuthSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     setAuthError('');
+    setAuthNotice('');
+
+    const email = loginEmail.trim();
+    if (!email) {
+      setAuthError('Mohon masukkan alamat email.');
+      return;
+    }
+
+    setSigningIn(true);
+    try {
+      if (authMode === 'reset') {
+        await sendPasswordResetEmail(auth, email);
+        setAuthNotice(
+          `Link atur/reset password telah dikirim ke ${email}. Cek kotak masuk atau folder spam Anda.`,
+        );
+        return;
+      }
+
+      if (loginPassword.length < 6) {
+        setAuthError('Password minimal 6 karakter.');
+        return;
+      }
+
+      if (authMode === 'register') {
+        if (loginPassword !== loginConfirmPassword) {
+          setAuthError('Konfirmasi password tidak sama.');
+          return;
+        }
+        const cred = await createUserWithEmailAndPassword(auth, email, loginPassword);
+        await sendEmailVerification(cred.user);
+        setAuthNotice(
+          `Akun berhasil dibuat! Link verifikasi telah dikirim ke ${email}. Silakan klik link tersebut agar akses petugas aktif.`,
+        );
+        setLoginPassword('');
+        setLoginConfirmPassword('');
+        return;
+      }
+
+      await signInWithEmailAndPassword(auth, email, loginPassword);
+      setLoginPassword('');
+    } catch (err) {
+      setAuthError(mapFirebaseAuthError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError('');
+    setAuthNotice('');
     setSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('popup-closed-by-user')) {
-        setAuthError('Gagal masuk dengan akun Google. Silakan coba kembali.');
+        setAuthError(mapFirebaseAuthError(err));
       }
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!auth.currentUser) return;
+    setAuthError('');
+    setAuthNotice('');
+    setCheckingVerify(true);
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setAuthNotice('Link verifikasi baru telah dikirim. Periksa kotak masuk atau folder spam email Anda.');
+    } catch (err) {
+      setAuthError(mapFirebaseAuthError(err));
+    } finally {
+      setCheckingVerify(false);
+    }
+  };
+
+  const handleCheckVerified = async () => {
+    if (!auth.currentUser) return;
+    setAuthError('');
+    setAuthNotice('');
+    setCheckingVerify(true);
+    try {
+      await auth.currentUser.reload();
+      await auth.currentUser.getIdToken(true);
+      if (auth.currentUser.emailVerified) {
+        setVerifyTick((t) => t + 1);
+      } else {
+        setAuthError('Email belum terverifikasi. Pastikan Anda sudah mengklik link di email terlebih dahulu.');
+      }
+    } catch (err) {
+      setAuthError(mapFirebaseAuthError(err));
+    } finally {
+      setCheckingVerify(false);
+    }
+  };
+
+  const handleSaveCustomPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordMessage('');
+    if (!auth.currentUser || !auth.currentUser.email) return;
+    if (newAccountPassword.length < 6) {
+      setPasswordError('Password khusus minimal 6 karakter.');
+      return;
+    }
+    if (newAccountPassword !== confirmAccountPassword) {
+      setPasswordError('Konfirmasi password tidak cocok.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const hasPasswordProvider = auth.currentUser.providerData.some(
+        (p) => p.providerId === 'password',
+      );
+      if (hasPasswordProvider) {
+        await updatePassword(auth.currentUser, newAccountPassword);
+      } else {
+        const credential = EmailAuthProvider.credential(
+          auth.currentUser.email,
+          newAccountPassword,
+        );
+        await linkWithCredential(auth.currentUser, credential);
+      }
+      setNewAccountPassword('');
+      setConfirmAccountPassword('');
+      setPasswordMessage(
+        'Password khusus berhasil disimpan! Mulai sekarang Anda bisa masuk memakai email dan password ini tanpa perlu Google.',
+      );
+    } catch (err) {
+      setPasswordError(mapFirebaseAuthError(err));
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -240,6 +426,9 @@ export function StaffDashboard({
     await signOut(auth);
     setSelectedReport(null);
     setActiveTab('laporan');
+    setAuthError('');
+    setAuthNotice('');
+    setVerifyTick(0);
   };
 
   const openReport = (r: ScreeningReport) => {
@@ -466,19 +655,209 @@ export function StaffDashboard({
     );
   }
 
-  // Unauthenticated view
+  // Unauthenticated view: Email & Password primary (with optional Google fallback)
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-4 py-14 sm:py-20">
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-center space-y-5">
-          <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-800 flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6" />
-          </div>
-          <div className="space-y-1.5">
+      <div className="max-w-md mx-auto px-4 py-12 sm:py-16">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5">
+          <div className="text-center space-y-1.5">
+            <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-800 flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-6 h-6" />
+            </div>
             <h1 className="text-xl font-bold text-slate-900">Dashboard Petugas Puskesmas</h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Masuk menggunakan akun Google petugas atau admin yang terdaftar untuk melihat laporan
-              skrining warga dan memperbarui status zona endemis.
+              Masuk dengan email bebas dan password khusus Anda untuk menindaklanjuti laporan
+              skrining warga.
+            </p>
+          </div>
+
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError('');
+                setAuthNotice('');
+              }}
+              className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                authMode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError('');
+                setAuthNotice('');
+              }}
+              className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                authMode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Daftar Akun
+            </button>
+          </div>
+
+          <form onSubmit={handleEmailAuthSubmit} className="space-y-3.5">
+            <div>
+              <label htmlFor="staff-email" className="block text-xs font-semibold text-slate-700 mb-1">
+                Email Petugas
+              </label>
+              <input
+                id="staff-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="nama@instansi.go.id atau email lain"
+                className="w-full h-11 px-3.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+              />
+            </div>
+
+            {authMode !== 'reset' && (
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="staff-password" className="text-xs font-semibold text-slate-700">
+                    Password Khusus
+                  </label>
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('reset');
+                        setAuthError('');
+                        setAuthNotice('');
+                      }}
+                      className="text-[11px] font-medium text-teal-800 hover:underline cursor-pointer"
+                    >
+                      Lupa / Atur Password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    id="staff-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Minimal 6 karakter"
+                    className="w-full h-11 pl-3.5 pr-10 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {authMode === 'register' && (
+              <div>
+                <label
+                  htmlFor="staff-confirm-password"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Ulangi Password
+                </label>
+                <input
+                  id="staff-confirm-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={loginConfirmPassword}
+                  onChange={(e) => setLoginConfirmPassword(e.target.value)}
+                  placeholder="Ketik ulang password yang sama"
+                  className="w-full h-11 px-3.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+                />
+              </div>
+            )}
+
+            {authError && (
+              <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-3 leading-relaxed">
+                {authError}
+              </p>
+            )}
+
+            {authNotice && (
+              <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg p-3 leading-relaxed">
+                {authNotice}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              {signingIn && <Loader2 className="w-4 h-4 animate-spin" />}
+              {authMode === 'login'
+                ? 'Masuk ke Dashboard'
+                : authMode === 'register'
+                  ? 'Buat Akun Baru'
+                  : 'Kirim Link Atur Password'}
+            </button>
+
+            {authMode === 'reset' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthNotice('');
+                }}
+                className="w-full py-2 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                Kembali ke Halaman Masuk
+              </button>
+            )}
+          </form>
+
+          <div className="pt-3 border-t border-slate-100 space-y-2.5 text-center">
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={handleGoogleSignIn}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <Shield className="w-3.5 h-3.5 text-slate-500" />
+              Alternatif: Masuk dengan Google
+            </button>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Password disimpan terpisah dari password email Anda. Akun baru wajib verifikasi email
+              1 kali demi keamanan data warga.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Signed in via Email/Password, but email verification not yet completed
+  if (!emailVerified) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-14 sm:py-20">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center mx-auto">
+            <MailCheck className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-slate-900">Verifikasi Email 1 Kali</h1>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Demi mencegah pemalsuan email petugas, silakan buka kotak masuk{' '}
+              <strong className="text-slate-900">{user.email}</strong> (cek juga folder Spam) lalu
+              klik link verifikasi yang dikirim sistem.
             </p>
           </div>
           {authError && (
@@ -486,23 +865,41 @@ export function StaffDashboard({
               {authError}
             </p>
           )}
+          {authNotice && (
+            <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg p-3">
+              {authNotice}
+            </p>
+          )}
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              disabled={checkingVerify}
+              onClick={handleCheckVerified}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+            >
+              {checkingVerify ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              Saya Sudah Verifikasi
+            </button>
+            <button
+              type="button"
+              disabled={checkingVerify}
+              onClick={handleResendVerification}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+            >
+              Kirim Ulang Link
+            </button>
+          </div>
           <button
             type="button"
-            disabled={signingIn}
-            onClick={handleSignIn}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
+            onClick={handleSignOut}
+            className="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
           >
-            {signingIn ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Shield className="w-4 h-4" />
-            )}
-            Masuk dengan Akun Google
+            Keluar &amp; Ganti Akun
           </button>
-          <p className="text-[11px] text-slate-500">
-            Data pribadi pelapor dilindungi aturan keamanan database dan hanya terbuka bagi petugas
-            terverifikasi.
-          </p>
         </div>
       </div>
     );
@@ -1154,8 +1551,65 @@ export function StaffDashboard({
             </button>
           </form>
 
-          {/* Right column: Staff Access, Telegram Info, Free Hosting */}
+          {/* Right column: Custom Password, Staff Access, Telegram Info, Free Hosting */}
           <div className="lg:col-span-6 space-y-5">
+            {/* Custom Password Setup (separates app password from Google password) */}
+            <form
+              onSubmit={handleSaveCustomPassword}
+              className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5"
+            >
+              <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <KeyRound className="w-4 h-4 text-teal-700" />
+                <h2 className="text-base font-bold text-slate-900">
+                  Atur / Ubah Password Khusus Login
+                </h2>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Buat password khusus untuk <strong>{user.email}</strong> agar berbeda dari password
+                email/Google Anda. Setelah disimpan, Anda dapat masuk hanya memakai email &amp;
+                password ini.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={newAccountPassword}
+                  onChange={(e) => setNewAccountPassword(e.target.value)}
+                  placeholder="Password baru (min. 6)"
+                  className="h-10 px-3 text-sm border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmAccountPassword}
+                  onChange={(e) => setConfirmAccountPassword(e.target.value)}
+                  placeholder="Ulangi password baru"
+                  className="h-10 px-3 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+              {passwordError && (
+                <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
+                  {passwordError}
+                </p>
+              )}
+              {passwordMessage && (
+                <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg p-2.5">
+                  {passwordMessage}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={savingPassword}
+                className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+              >
+                {savingPassword ? 'Menyimpan...' : 'Simpan Password Khusus'}
+              </button>
+            </form>
+
             {/* Staff Management */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
