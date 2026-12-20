@@ -1,5 +1,10 @@
-import { initializeApp } from 'firebase/app';
-import { GoogleAuthProvider, getAuth } from 'firebase/auth';
+import { getApps, initializeApp } from 'firebase/app';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  sendEmailVerification,
+  signOut,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -8,8 +13,42 @@ export const INITIAL_ADMIN_EMAIL = 'cimaragaspkm@gmail.com';
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+/**
+ * Create a Firebase Auth account for a new staff member using a secondary app
+ * instance so the currently signed-in admin is not signed out.
+ */
+export async function createStaffAccountByAdmin(
+  email: string,
+  initialPassword: string,
+): Promise<'created' | 'already-exists' | 'signup-disabled'> {
+  const secondaryAppName = 'staff-provisioner';
+  const secondaryApp =
+    getApps().find((a) => a.name === secondaryAppName) ??
+    initializeApp(firebaseConfig, secondaryAppName);
+  const secondaryAuth = getAuth(secondaryApp);
+  try {
+    const cred = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      email.trim().toLowerCase(),
+      initialPassword,
+    );
+    await sendEmailVerification(cred.user);
+    return 'created';
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+    if (code === 'auth/email-already-in-use') {
+      return 'already-exists';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'signup-disabled';
+    }
+    throw err;
+  } finally {
+    await signOut(secondaryAuth).catch(() => undefined);
+  }
+}
 
 export enum OperationType {
   CREATE = 'create',

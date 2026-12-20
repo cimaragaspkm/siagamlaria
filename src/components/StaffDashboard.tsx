@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   EmailAuthProvider,
-  createUserWithEmailAndPassword,
   linkWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   updatePassword,
   type User,
@@ -27,7 +25,6 @@ import {
   RefreshCw,
   Search,
   Settings,
-  Shield,
   Trash2,
   UserPlus,
   Users,
@@ -50,7 +47,12 @@ import {
   type ScreeningReport,
   type StaffMember,
 } from '../types/malaria';
-import { INITIAL_ADMIN_EMAIL, auth, googleProvider, isInitialAdmin } from '../lib/firebase';
+import {
+  INITIAL_ADMIN_EMAIL,
+  auth,
+  createStaffAccountByAdmin,
+  isInitialAdmin,
+} from '../lib/firebase';
 import {
   addStaffMember,
   checkIsRegisteredStaff,
@@ -83,7 +85,7 @@ interface StaffDashboardProps {
 }
 
 type StaffTab = 'laporan' | 'zona' | 'pengaturan';
-type AuthMode = 'login' | 'register' | 'reset';
+type AuthMode = 'login' | 'reset';
 
 function mapFirebaseAuthError(err: unknown): string {
   const code =
@@ -96,7 +98,7 @@ function mapFirebaseAuthError(err: unknown): string {
     case 'auth/user-not-found':
       return 'Email atau password salah. Periksa kembali atau gunakan Lupa Password.';
     case 'auth/email-already-in-use':
-      return 'Email sudah terdaftar. Silakan pilih tab Masuk, atau gunakan Lupa Password untuk membuat password khusus.';
+      return 'Email tersebut sudah terdaftar.';
     case 'auth/weak-password':
       return 'Password terlalu lemah. Gunakan minimal 6 karakter.';
     case 'auth/invalid-email':
@@ -125,7 +127,6 @@ export function StaffDashboard({
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [loginConfirmPassword, setLoginConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
@@ -192,6 +193,7 @@ export function StaffDashboard({
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [newStaffEmail, setNewStaffEmail] = useState('');
   const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffPassword, setNewStaffPassword] = useState('');
   const [savingStaff, setSavingStaff] = useState(false);
 
   const [telegramConfigured, setTelegramConfigured] = useState<boolean | null>(null);
@@ -307,41 +309,10 @@ export function StaffDashboard({
         return;
       }
 
-      if (authMode === 'register') {
-        if (loginPassword !== loginConfirmPassword) {
-          setAuthError('Konfirmasi password tidak sama.');
-          return;
-        }
-        const cred = await createUserWithEmailAndPassword(auth, email, loginPassword);
-        await sendEmailVerification(cred.user);
-        setAuthNotice(
-          `Akun berhasil dibuat! Link verifikasi telah dikirim ke ${email}. Silakan klik link tersebut agar akses petugas aktif.`,
-        );
-        setLoginPassword('');
-        setLoginConfirmPassword('');
-        return;
-      }
-
       await signInWithEmailAndPassword(auth, email, loginPassword);
       setLoginPassword('');
     } catch (err) {
       setAuthError(mapFirebaseAuthError(err));
-    } finally {
-      setSigningIn(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setAuthError('');
-    setAuthNotice('');
-    setSigningIn(true);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(mapFirebaseAuthError(err));
-      }
     } finally {
       setSigningIn(false);
     }
@@ -413,7 +384,7 @@ export function StaffDashboard({
       setNewAccountPassword('');
       setConfirmAccountPassword('');
       setPasswordMessage(
-        'Password khusus berhasil disimpan! Mulai sekarang Anda bisa masuk memakai email dan password ini tanpa perlu Google.',
+        'Password khusus berhasil disimpan! Mulai sekarang Anda dapat masuk memakai email dan password ini.',
       );
     } catch (err) {
       setPasswordError(mapFirebaseAuthError(err));
@@ -580,14 +551,39 @@ export function StaffDashboard({
   const handleAddStaff = async (e: FormEvent) => {
     e.preventDefault();
     if (!user?.email || !newStaffEmail.trim() || !newStaffName.trim()) return;
+    const trimmedPassword = newStaffPassword.trim();
+    if (trimmedPassword.length > 0 && trimmedPassword.length < 6) {
+      showToast('Password awal minimal 6 karakter (atau kosongkan jika akun sudah dibuat).');
+      return;
+    }
     setSavingStaff(true);
     try {
       await addStaffMember(newStaffEmail, newStaffName, user.email);
+      let note = 'Petugas berhasil ditambahkan ke daftar akses.';
+      if (trimmedPassword.length >= 6) {
+        try {
+          const authStatus = await createStaffAccountByAdmin(newStaffEmail, trimmedPassword);
+          if (authStatus === 'created') {
+            note =
+              'Akun petugas dibuat & link verifikasi dikirim ke emailnya. Petugas bisa masuk setelah klik link verifikasi.';
+          } else if (authStatus === 'already-exists') {
+            note =
+              'Email diaktifkan sebagai petugas. Akun sudah ada; petugas bisa langsung masuk atau pakai Lupa Password.';
+          } else if (authStatus === 'signup-disabled') {
+            note =
+              'Email ditambahkan ke daftar petugas. Karena pendaftaran otomatis dimatikan, buat user tersebut di Firebase Console → Users → Add user.';
+          }
+        } catch (authErr) {
+          console.error('Create staff auth error:', authErr);
+          note = `Email ditambahkan ke daftar petugas, tetapi pembuatan akun gagal: ${mapFirebaseAuthError(authErr)}`;
+        }
+      }
       const updated = await fetchStaffList();
       setStaffList(updated);
       setNewStaffEmail('');
       setNewStaffName('');
-      showToast('Petugas berhasil ditambahkan.');
+      setNewStaffPassword('');
+      showToast(note);
     } catch (err) {
       console.error('Add staff error:', err);
       showToast('Gagal menambahkan petugas. Pastikan format email benar.');
@@ -655,7 +651,7 @@ export function StaffDashboard({
     );
   }
 
-  // Unauthenticated view: Email & Password primary (with optional Google fallback)
+  // Unauthenticated view: Email & Password login only (accounts managed by admin)
   if (!user) {
     return (
       <div className="max-w-md mx-auto px-4 py-12 sm:py-16">
@@ -666,39 +662,10 @@ export function StaffDashboard({
             </div>
             <h1 className="text-xl font-bold text-slate-900">Dashboard Petugas Puskesmas</h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Masuk dengan email bebas dan password khusus Anda untuk menindaklanjuti laporan
-              skrining warga.
+              {authMode === 'login'
+                ? 'Masuk dengan email dan password khusus petugas yang telah didaftarkan oleh admin.'
+                : 'Masukkan email petugas Anda untuk menerima tautan atur atau reset password.'}
             </p>
-          </div>
-
-          {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-                setAuthNotice('');
-              }}
-              className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                authMode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('register');
-                setAuthError('');
-                setAuthNotice('');
-              }}
-              className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                authMode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Daftar Akun
-            </button>
           </div>
 
           <form onSubmit={handleEmailAuthSubmit} className="space-y-3.5">
@@ -713,7 +680,7 @@ export function StaffDashboard({
                 autoComplete="email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="nama@instansi.go.id atau email lain"
+                placeholder="nama@instansi.go.id atau email terdaftar"
                 className="w-full h-11 px-3.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
               />
             </div>
@@ -724,19 +691,17 @@ export function StaffDashboard({
                   <label htmlFor="staff-password" className="text-xs font-semibold text-slate-700">
                     Password Khusus
                   </label>
-                  {authMode === 'login' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('reset');
-                        setAuthError('');
-                        setAuthNotice('');
-                      }}
-                      className="text-[11px] font-medium text-teal-800 hover:underline cursor-pointer"
-                    >
-                      Lupa / Atur Password?
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('reset');
+                      setAuthError('');
+                      setAuthNotice('');
+                    }}
+                    className="text-[11px] font-medium text-teal-800 hover:underline cursor-pointer"
+                  >
+                    Lupa / Atur Password?
+                  </button>
                 </div>
                 <div className="relative">
                   <input
@@ -744,10 +709,10 @@ export function StaffDashboard({
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
-                    autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                    autoComplete="current-password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Minimal 6 karakter"
+                    placeholder="Masukkan password khusus"
                     className="w-full h-11 pl-3.5 pr-10 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
                   />
                   <button
@@ -759,28 +724,6 @@ export function StaffDashboard({
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-              </div>
-            )}
-
-            {authMode === 'register' && (
-              <div>
-                <label
-                  htmlFor="staff-confirm-password"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Ulangi Password
-                </label>
-                <input
-                  id="staff-confirm-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={loginConfirmPassword}
-                  onChange={(e) => setLoginConfirmPassword(e.target.value)}
-                  placeholder="Ketik ulang password yang sama"
-                  className="w-full h-11 px-3.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
-                />
               </div>
             )}
 
@@ -802,11 +745,7 @@ export function StaffDashboard({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
             >
               {signingIn && <Loader2 className="w-4 h-4 animate-spin" />}
-              {authMode === 'login'
-                ? 'Masuk ke Dashboard'
-                : authMode === 'register'
-                  ? 'Buat Akun Baru'
-                  : 'Kirim Link Atur Password'}
+              {authMode === 'login' ? 'Masuk ke Dashboard' : 'Kirim Link Atur Password'}
             </button>
 
             {authMode === 'reset' && (
@@ -824,19 +763,10 @@ export function StaffDashboard({
             )}
           </form>
 
-          <div className="pt-3 border-t border-slate-100 space-y-2.5 text-center">
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={handleGoogleSignIn}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer"
-            >
-              <Shield className="w-3.5 h-3.5 text-slate-500" />
-              Alternatif: Masuk dengan Google
-            </button>
+          <div className="pt-3 border-t border-slate-100 text-center">
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              Password disimpan terpisah dari password email Anda. Akun baru wajib verifikasi email
-              1 kali demi keamanan data warga.
+              Pendaftaran petugas baru ditutup untuk umum dan hanya dapat diaktifkan oleh Admin
+              Puskesmas.
             </p>
           </div>
         </div>
@@ -1617,30 +1547,48 @@ export function StaffDashboard({
                 <h2 className="text-base font-bold text-slate-900">Daftar Petugas Puskesmas</h2>
               </div>
 
-              <form onSubmit={handleAddStaff} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <input
-                  type="email"
-                  required
-                  value={newStaffEmail}
-                  onChange={(e) => setNewStaffEmail(e.target.value)}
-                  placeholder="email.petugas@gmail.com"
-                  className="sm:col-span-5 h-10 px-3 text-sm border border-slate-300 rounded-lg"
-                />
-                <input
-                  type="text"
-                  required
-                  value={newStaffName}
-                  onChange={(e) => setNewStaffName(e.target.value)}
-                  placeholder="Nama petugas"
-                  className="sm:col-span-4 h-10 px-3 text-sm border border-slate-300 rounded-lg"
-                />
-                <button
-                  type="submit"
-                  disabled={savingStaff}
-                  className="sm:col-span-3 h-10 px-3 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
-                >
-                  Tambah
-                </button>
+              <form onSubmit={handleAddStaff} className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={newStaffEmail}
+                    onChange={(e) => setNewStaffEmail(e.target.value)}
+                    placeholder="email.petugas@instansi.go.id"
+                    className="h-10 px-3 text-sm border border-slate-300 rounded-lg"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={newStaffName}
+                    onChange={(e) => setNewStaffName(e.target.value)}
+                    placeholder="Nama petugas"
+                    className="h-10 px-3 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="password"
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={newStaffPassword}
+                    onChange={(e) => setNewStaffPassword(e.target.value)}
+                    placeholder="Password awal (opsional, min. 6 karakter)"
+                    className="flex-1 h-10 px-3 text-sm border border-slate-300 rounded-lg"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingStaff}
+                    className="h-10 px-4 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                  >
+                    {savingStaff ? 'Menyimpan...' : 'Tambah Petugas'}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Hanya email yang Anda tambahkan di sini yang bisa membuka laporan warga. Isi
+                  password awal jika ingin sekaligus membuatkan akun login petugas (tanpa mengeluarkan
+                  sesi admin Anda), atau kosongkan jika akun sudah dibuat terpisah.
+                </p>
               </form>
 
               <div className="divide-y divide-slate-100 text-sm">
