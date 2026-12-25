@@ -1,5 +1,5 @@
 {
-  "name": "siagamlaria",
+  "name": "siagamalaria",
   "compatibility_date": "2025-12-01",
   "main": "cloudflare/worker.ts",
   "assets": {
