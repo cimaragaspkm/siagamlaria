@@ -301,16 +301,77 @@
         padding: 5px 6px;
         border-radius: 5px;
         margin-bottom: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
       }
       .script-cue.active {
         background: rgba(20, 184, 166, 0.18);
         color: #fff;
       }
+      .script-cue-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
       .script-cue strong {
         font-family: 'JetBrains Mono', monospace;
         font-size: 10.5px;
         color: #5eead4;
-        margin-right: 4px;
+      }
+      .nudge-group {
+        display: inline-flex;
+        gap: 3px;
+      }
+      .nudge-btn {
+        background: #1e293b;
+        border: 1px solid #334155;
+        color: #cbd5e1;
+        border-radius: 4px;
+        font-size: 10px;
+        padding: 1px 5px;
+        cursor: pointer;
+        font-family: 'JetBrains Mono', monospace;
+      }
+      .nudge-btn:hover { border-color: var(--teal-bright); color: #fff; }
+      .sync-panel {
+        display: none;
+        background: rgba(15, 118, 110, 0.14);
+        border: 1.5px solid var(--teal-bright);
+        border-radius: 10px;
+        padding: 12px 14px;
+        gap: 8px;
+        flex-direction: column;
+      }
+      .sync-panel.open { display: flex; }
+      .sync-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 700;
+        color: #5eead4;
+        letter-spacing: 0.02em;
+      }
+      .sync-current {
+        font-size: 14px;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.4;
+      }
+      .sync-next {
+        font-size: 12px;
+        color: #94a3b8;
+        line-height: 1.4;
+      }
+      .btn-sync {
+        background: #0d9488;
+        color: #fff;
+      }
+      .btn-sync:hover:not(:disabled) { background: #14b8a6; color: #042f2e; }
+      .btn-sm {
+        padding: 6px 10px;
+        font-size: 11.5px;
+        border-radius: 7px;
       }
       .progress-track {
         width: 100%;
@@ -361,8 +422,26 @@
         <div class="controls-row">
           <button class="btn btn-primary" id="btnPlay">▶ Putar Preview</button>
           <button class="btn btn-secondary" id="btnRestart">↺ Ulangi</button>
-          <button class="btn btn-record" id="btnExport">● Export Video 90dtk (.webm)</button>
-          <button class="btn btn-secondary" id="btnSrt">↓ Unduh Subtitle (.srt)</button>
+          <button class="btn btn-sync" id="btnTapSync">⏱ Tap Spasi Sinkron</button>
+          <button class="btn btn-record" id="btnExport">● Export Video (.webm)</button>
+          <button class="btn btn-secondary" id="btnSrt">↓ Unduh .srt</button>
+        </div>
+
+        <div class="sync-panel" id="syncPanel">
+          <div class="sync-label" id="syncProgress">MODE TAP-TO-SYNC · 1 / 16</div>
+          <div class="sync-current" id="syncCurrentText">-</div>
+          <div class="sync-next" id="syncNextText">Berikutnya: -</div>
+          <div class="controls-row">
+            <button class="btn btn-primary btn-sm" id="btnMarkNext" type="button">
+              Tandai Kalimat Berikutnya (Spasi)
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btnFinishSync" type="button">
+              Selesai &amp; Terapkan
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btnCancelSync" type="button">
+              Batal
+            </button>
+          </div>
         </div>
 
         <div id="exportStatus" class="status-note" style="display: none"></div>
@@ -401,14 +480,50 @@
             <span id="voStatus" style="font-size: 11px; color: #94a3b8">
               Belum ada file audio voiceover diunggah.
             </span>
+            <button
+              class="btn btn-secondary btn-sm"
+              id="btnAutoFit"
+              type="button"
+              disabled
+              style="width: 100%; margin-top: 2px"
+            >
+              ↔ Auto-Fit Video ke Durasi Audio
+            </button>
+          </div>
+        </div>
+
+        <div class="box">
+          <h2>Sinkronisasi Subtitle (.srt) — Gratis</h2>
+          <p>
+            Punya file <strong>.srt</strong> dari <strong>CapCut (Keterangan Otomatis)</strong> atau
+            <strong>Subtitle Edit</strong>? Unggah di sini agar subtitle &amp; perpindahan adegan
+            otomatis pas dengan suara asli Anda.
+          </p>
+          <div class="file-drop">
+            <input id="srtFile" type="file" accept=".srt,text/plain" />
+            <span id="srtStatus" style="font-size: 11px; color: #94a3b8">
+              Saat ini memakai subtitle bawaan (16 kalimat).
+            </span>
+            <button
+              class="btn btn-secondary btn-sm"
+              id="btnResetSync"
+              type="button"
+              style="width: 100%; margin-top: 2px"
+            >
+              ↺ Kembalikan Timing Bawaan (90 dtk)
+            </button>
           </div>
         </div>
 
         <div class="box">
           <div style="display: flex; align-items: center; justify-content: space-between">
-            <h2>Naskah Pas 90 Detik (±190 Kata)</h2>
+            <h2 id="scriptTitle">Naskah &amp; Timing (90 dtk)</h2>
             <button class="scene-btn" id="btnCopyScript" type="button">Salin Naskah</button>
           </div>
+          <p style="font-size: 11px">
+            Klik teks untuk lompat detik, atau gunakan tombol <strong>−0.2 / +0.2</strong> untuk
+            geser halus waktu mulai kalimat.
+          </p>
           <div class="script-box" id="scriptBox"></div>
         </div>
 
@@ -424,19 +539,19 @@
     </main>
 
     <script>
-      const DURATION = 90;
+      const DEFAULT_DURATION = 90;
 
-      const SCENES = [
-        { id: 0, start: 0, end: 9, label: '1. Hook' },
-        { id: 1, start: 9, end: 22, label: '2. Peta RI' },
-        { id: 2, start: 22, end: 36, label: '3. Cek SiagaMalaria' },
-        { id: 3, start: 36, end: 52, label: '4. Isi Form' },
-        { id: 4, start: 52, end: 62, label: '5. Kode & WA' },
-        { id: 5, start: 62, end: 78, label: '6. Lab, Obat & PE' },
-        { id: 6, start: 78, end: 90, label: '7. Penutup' },
+      const DEFAULT_SCENES = [
+        { id: 0, start: 0, end: 9, origLen: 9, label: '1. Hook' },
+        { id: 1, start: 9, end: 22, origLen: 13, label: '2. Peta RI' },
+        { id: 2, start: 22, end: 36, origLen: 14, label: '3. Cek SiagaMalaria' },
+        { id: 3, start: 36, end: 52, origLen: 16, label: '4. Isi Form' },
+        { id: 4, start: 52, end: 62, origLen: 10, label: '5. Kode & WA' },
+        { id: 5, start: 62, end: 78, origLen: 16, label: '6. Lab, Obat & PE' },
+        { id: 6, start: 78, end: 90, origLen: 12, label: '7. Penutup' },
       ];
 
-      const SUBTITLES = [
+      const DEFAULT_SUBTITLES = [
         { start: 0.2, end: 4.5, text: 'Baru pulang dari daerah endemis malaria?' },
         { start: 4.5, end: 9.0, text: 'Periksa darah di Puskesmas, walau belum demam. Di sini nyamuk penularnya masih ada.' },
         { start: 9.2, end: 13.5, text: 'Jawa Barat sudah bebas penularan malaria.' },
@@ -454,6 +569,10 @@
         { start: 83.2, end: 87.2, text: 'Pulang dari daerah endemis? Buka SiagaMalaria, lapor, dan periksa darah.' },
         { start: 87.2, end: 90.0, text: 'Jaga wilayah kita tetap bebas malaria.' },
       ];
+
+      let videoDuration = DEFAULT_DURATION;
+      let scenes = DEFAULT_SCENES.map((s) => ({ ...s }));
+      let subtitles = DEFAULT_SUBTITLES.map((c) => ({ ...c }));
 
       // Simplified stylized Indonesia archipelago polygons (lon 95..141, lat 6..-11)
       const ID_ISLANDS = [
@@ -488,6 +607,20 @@
       const recProgressWrap = document.getElementById('recProgressWrap');
       const recProgressFill = document.getElementById('recProgressFill');
 
+      const btnTapSync = document.getElementById('btnTapSync');
+      const syncPanel = document.getElementById('syncPanel');
+      const syncProgress = document.getElementById('syncProgress');
+      const syncCurrentText = document.getElementById('syncCurrentText');
+      const syncNextText = document.getElementById('syncNextText');
+      const btnMarkNext = document.getElementById('btnMarkNext');
+      const btnFinishSync = document.getElementById('btnFinishSync');
+      const btnCancelSync = document.getElementById('btnCancelSync');
+      const btnAutoFit = document.getElementById('btnAutoFit');
+      const srtFile = document.getElementById('srtFile');
+      const srtStatus = document.getElementById('srtStatus');
+      const btnResetSync = document.getElementById('btnResetSync');
+      const scriptTitle = document.getElementById('scriptTitle');
+
       let mode = 'landscape'; // 'landscape' | 'portrait'
       let currentTime = 0;
       let playing = false;
@@ -498,6 +631,11 @@
       let lastSceneIdx = -1;
       let lastSfxKey = '';
 
+      // Tap-to-Sync state
+      let syncActive = false;
+      let syncCueIdx = 0;
+      let syncWorkingCues = [];
+
       // Audio state
       let audioCtx = null;
       let audioDest = null;
@@ -506,28 +644,165 @@
       let mediaRecorder = null;
       let recordedChunks = [];
 
-      // UI builders
-      SCENES.forEach((s) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'scene-btn';
-        b.textContent = s.label;
-        b.dataset.sceneId = String(s.id);
-        b.onclick = () => {
-          seekTo(s.start + 0.05);
-        };
-        sceneChipsEl.appendChild(b);
-      });
+      function getSceneLocalTime(sceneIdx, t) {
+        const s = scenes[sceneIdx];
+        const span = Math.max(0.2, s.end - s.start);
+        return clamp01((t - s.start) / span) * s.origLen;
+      }
 
-      SUBTITLES.forEach((c, idx) => {
-        const d = document.createElement('div');
-        d.className = 'script-cue';
-        d.dataset.cueIdx = String(idx);
-        d.innerHTML = `<strong>${fmtTime(c.start)}</strong>${c.text}`;
-        d.onclick = () => seekTo(c.start);
-        d.style.cursor = 'pointer';
-        scriptBoxEl.appendChild(d);
-      });
+      function sceneToGlobal(sceneIdx, localOffset) {
+        const s = scenes[sceneIdx];
+        const span = Math.max(0.2, s.end - s.start);
+        return s.start + clamp01(localOffset / s.origLen) * span;
+      }
+
+      function rebuildSceneChips() {
+        sceneChipsEl.innerHTML = '';
+        scenes.forEach((s) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'scene-btn';
+          b.textContent = s.label;
+          b.dataset.sceneId = String(s.id);
+          b.onclick = () => seekTo(s.start + 0.05);
+          sceneChipsEl.appendChild(b);
+        });
+      }
+
+      function rebuildScriptBox() {
+        scriptBoxEl.innerHTML = '';
+        scriptTitle.textContent = `Naskah & Timing (${videoDuration.toFixed(0)} dtk)`;
+        scrubber.max = videoDuration.toFixed(2);
+        subtitles.forEach((c, idx) => {
+          const d = document.createElement('div');
+          d.className = 'script-cue';
+          d.dataset.cueIdx = String(idx);
+
+          const head = document.createElement('div');
+          head.className = 'script-cue-head';
+          const ts = document.createElement('strong');
+          ts.textContent = `${fmtTimeDec(c.start)} → ${fmtTimeDec(c.end)}`;
+          ts.style.cursor = 'pointer';
+          ts.onclick = () => seekTo(c.start);
+
+          const nudges = document.createElement('span');
+          nudges.className = 'nudge-group';
+          const btnMinus = document.createElement('button');
+          btnMinus.type = 'button';
+          btnMinus.className = 'nudge-btn';
+          btnMinus.textContent = '−0.2';
+          btnMinus.title = 'Majukan waktu mulai 0,2 detik';
+          btnMinus.onclick = (e) => { e.stopPropagation(); nudgeCue(idx, -0.2); };
+          const btnPlus = document.createElement('button');
+          btnPlus.type = 'button';
+          btnPlus.className = 'nudge-btn';
+          btnPlus.textContent = '+0.2';
+          btnPlus.title = 'Mundurkan waktu mulai 0,2 detik';
+          btnPlus.onclick = (e) => { e.stopPropagation(); nudgeCue(idx, 0.2); };
+          nudges.appendChild(btnMinus);
+          nudges.appendChild(btnPlus);
+
+          head.appendChild(ts);
+          head.appendChild(nudges);
+
+          const body = document.createElement('span');
+          body.textContent = c.text;
+          body.style.cursor = 'pointer';
+          body.onclick = () => seekTo(c.start);
+
+          d.appendChild(head);
+          d.appendChild(body);
+          scriptBoxEl.appendChild(d);
+        });
+      }
+
+      function nudgeCue(idx, delta) {
+        const minStart = idx === 0 ? 0 : subtitles[idx - 1].start + 0.3;
+        const maxStart = subtitles[idx].end - 0.3;
+        const nextStart = Math.max(minStart, Math.min(maxStart, subtitles[idx].start + delta));
+        subtitles[idx].start = Number(nextStart.toFixed(2));
+        if (idx > 0) subtitles[idx - 1].end = subtitles[idx].start;
+        lastCueIdx = -1;
+        rebuildScriptBox();
+        renderFrame(currentTime);
+        updateUiIndicators(currentTime);
+      }
+
+      function alignScenesToSubtitles() {
+        if (subtitles.length < 2) return;
+        const lastEnd = Math.max(subtitles[subtitles.length - 1].end, 5);
+        const totalTarget = voBuffer ? Math.max(lastEnd, voBuffer.duration) : lastEnd;
+        videoDuration = Number(totalTarget.toFixed(2));
+
+        // Snap each internal scene boundary to the nearest cue start for clean cuts
+        const idealRatios = DEFAULT_SCENES.map((s) => s.start / DEFAULT_DURATION);
+        const bounds = [0];
+        for (let i = 1; i < scenes.length; i++) {
+          const targetT = idealRatios[i] * videoDuration;
+          let bestT = targetT;
+          let bestDist = Infinity;
+          for (const cue of subtitles) {
+            const dist = Math.abs(cue.start - targetT);
+            if (dist < bestDist && cue.start > bounds[i - 1] + 2.0 && cue.start < videoDuration - 2.0) {
+              bestDist = dist;
+              bestT = cue.start;
+            }
+          }
+          bounds.push(bestT);
+        }
+        bounds.push(videoDuration);
+
+        scenes = DEFAULT_SCENES.map((s, i) => ({
+          ...s,
+          start: Number(bounds[i].toFixed(2)),
+          end: Number(bounds[i + 1].toFixed(2)),
+        }));
+        rebuildSceneChips();
+        rebuildScriptBox();
+        lastSceneIdx = -1;
+        lastCueIdx = -1;
+      }
+
+      function fmtTimeDec(sec) {
+        const s = Math.max(0, sec);
+        const m = Math.floor(s / 60);
+        const r = s - m * 60;
+        return `${String(m).padStart(2, '0')}:${r.toFixed(1).padStart(4, '0')}`;
+      }
+
+      function parseSrtTimestamp(raw) {
+        const m = raw.trim().match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/);
+        if (!m) return NaN;
+        const hh = Number(m[1]), mm = Number(m[2]), ss = Number(m[3]);
+        const ms = Number(m[4].padEnd(3, '0'));
+        return hh * 3600 + mm * 60 + ss + ms / 1000;
+      }
+
+      function parseSrt(content) {
+        const blocks = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim().split(/\n\s*\n/);
+        const parsed = [];
+        for (const block of blocks) {
+          const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+          if (lines.length < 2) continue;
+          const timeIdx = lines.findIndex((l) => l.includes('-->'));
+          if (timeIdx === -1) continue;
+          const [rawA, rawB] = lines[timeIdx].split('-->');
+          const start = parseSrtTimestamp(rawA);
+          const end = parseSrtTimestamp(rawB);
+          const text = lines
+            .slice(timeIdx + 1)
+            .join(' ')
+            .replace(/<[^>]+>/g, '')
+            .trim();
+          if (Number.isFinite(start) && Number.isFinite(end) && end > start && text) {
+            parsed.push({ start, end, text });
+          }
+        }
+        return parsed.sort((a, b) => a.start - b.start);
+      }
+
+      rebuildSceneChips();
+      rebuildScriptBox();
 
       function fmtTime(sec) {
         const s = Math.max(0, Math.floor(sec));
@@ -625,18 +900,19 @@
       }
 
       function triggerTimelineSfx(t) {
+        if (syncActive) return;
         const events = [
-          { key: 's1', at: 0.2, type: 'whoosh' },
-          { key: 's2', at: 9.05, type: 'whoosh' },
-          { key: 's3', at: 22.05, type: 'whoosh' },
-          { key: 'c-ciamis', at: 25.0, type: 'click' },
-          { key: 'c-mimika', at: 28.4, type: 'click' },
-          { key: 'c-form', at: 34.4, type: 'click' },
-          { key: 'c-tick', at: 45.6, type: 'click' },
-          { key: 'c-submit', at: 52.8, type: 'click' },
-          { key: 'ok-code', at: 54.0, type: 'success' },
-          { key: 's6', at: 62.05, type: 'whoosh' },
-          { key: 's7', at: 78.05, type: 'whoosh' },
+          { key: 's1', at: scenes[0].start + 0.2, type: 'whoosh' },
+          { key: 's2', at: scenes[1].start + 0.05, type: 'whoosh' },
+          { key: 's3', at: scenes[2].start + 0.05, type: 'whoosh' },
+          { key: 'c-ciamis', at: sceneToGlobal(2, 3.0), type: 'click' },
+          { key: 'c-mimika', at: sceneToGlobal(2, 6.4), type: 'click' },
+          { key: 'c-form', at: sceneToGlobal(2, 12.4), type: 'click' },
+          { key: 'c-tick', at: sceneToGlobal(3, 9.6), type: 'click' },
+          { key: 'c-submit', at: sceneToGlobal(4, 0.8), type: 'click' },
+          { key: 'ok-code', at: sceneToGlobal(4, 2.0), type: 'success' },
+          { key: 's6', at: scenes[5].start + 0.05, type: 'whoosh' },
+          { key: 's7', at: scenes[6].start + 0.05, type: 'whoosh' },
         ];
         for (const ev of events) {
           if (Math.abs(t - ev.at) < 0.08 && lastSfxKey !== ev.key) {
@@ -759,11 +1035,12 @@
         ctx.restore();
       }
 
-      // ============ SCENE 1: HOOK (0 - 9s) ============
-      function renderScene1(W, H, t, portrait) {
+      // ============ SCENE 1: HOOK ============
+      function renderScene1(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, true);
         const cx = W / 2;
         const cy = portrait ? H * 0.42 : H * 0.43;
+        t = lt;
 
         // Animated pulse rings
         for (let i = 0; i < 3; i++) {
@@ -853,9 +1130,8 @@
         ctx.restore();
       }
 
-      // ============ SCENE 2: PETA INDONESIA (9 - 22s) ============
-      function renderScene2(W, H, t, portrait) {
-        const lt = t - 9;
+      // ============ SCENE 2: PETA INDONESIA ============
+      function renderScene2(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, true);
 
         // Top headline
@@ -1098,9 +1374,8 @@
         ctx.restore();
       }
 
-      // ============ SCENE 3: CEK PETA SIAGAMALARIA (22 - 36s) ============
-      function renderScene3(W, H, t, portrait) {
-        const lt = t - 22;
+      // ============ SCENE 3: CEK PETA SIAGAMALARIA ============
+      function renderScene3(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, false);
 
         const bx = portrait ? 28 : 96;
@@ -1263,9 +1538,8 @@
         ctx.restore();
       }
 
-      // ============ SCENE 4: ISI FORM LAPOR MANDIRI (36 - 52s) ============
-      function renderScene4(W, H, t, portrait) {
-        const lt = t - 36;
+      // ============ SCENE 4: ISI FORM LAPOR MANDIRI ============
+      function renderScene4(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, false);
 
         const bx = portrait ? 28 : 130;
@@ -1417,9 +1691,8 @@
         ctx.fillText(value + (focused ? '|' : ''), x + 12, y + 32);
       }
 
-      // ============ SCENE 5: KODE REFERENSI & WHATSAPP (52 - 62s) ============
-      function renderScene5(W, H, t, portrait) {
-        const lt = t - 52;
+      // ============ SCENE 5: KODE REFERENSI & WHATSAPP ============
+      function renderScene5(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, true);
 
         const cw = portrait ? W - 64 : 620;
@@ -1490,9 +1763,8 @@
         ctx.restore();
       }
 
-      // ============ SCENE 6: LAB, OBAT & PE 1-2-5 (62 - 78s) ============
-      function renderScene6(W, H, t, portrait) {
-        const lt = t - 62;
+      // ============ SCENE 6: LAB, OBAT & PE 1-2-5 ============
+      function renderScene6(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, true);
 
         ctx.textAlign = 'center';
@@ -1604,9 +1876,8 @@
         });
       }
 
-      // ============ SCENE 7: PENUTUP & CTA (78 - 90s) ============
-      function renderScene7(W, H, t, portrait) {
-        const lt = t - 78;
+      // ============ SCENE 7: PENUTUP & CTA ============
+      function renderScene7(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, true);
 
         const cx = W / 2;
@@ -1654,7 +1925,7 @@
       // ============ SUBTITLE OVERLAY ============
       function drawSubtitle(W, H, t, portrait) {
         if (!chkSubtitle.checked) return;
-        const cue = SUBTITLES.find((c) => t >= c.start && t < c.end);
+        const cue = subtitles.find((c) => t >= c.start && t < c.end);
         if (!cue) return;
         const fontSize = portrait ? 25 : 22;
         const font = `600 ${fontSize}px "DM Sans", sans-serif`;
@@ -1690,16 +1961,20 @@
         const H = canvas.height;
         const portrait = mode === 'portrait';
 
-        if (t < 9) renderScene1(W, H, t, portrait);
-        else if (t < 22) renderScene2(W, H, t, portrait);
-        else if (t < 36) renderScene3(W, H, t, portrait);
-        else if (t < 52) renderScene4(W, H, t, portrait);
-        else if (t < 62) renderScene5(W, H, t, portrait);
-        else if (t < 78) renderScene6(W, H, t, portrait);
-        else renderScene7(W, H, t, portrait);
+        let sIdx = scenes.findIndex((s) => t >= s.start && t < s.end);
+        if (sIdx === -1) sIdx = scenes.length - 1;
+        const lt = getSceneLocalTime(sIdx, t);
+
+        if (sIdx === 0) renderScene1(W, H, t, lt, portrait);
+        else if (sIdx === 1) renderScene2(W, H, t, lt, portrait);
+        else if (sIdx === 2) renderScene3(W, H, t, lt, portrait);
+        else if (sIdx === 3) renderScene4(W, H, t, lt, portrait);
+        else if (sIdx === 4) renderScene5(W, H, t, lt, portrait);
+        else if (sIdx === 5) renderScene6(W, H, t, lt, portrait);
+        else renderScene7(W, H, t, lt, portrait);
 
         // Soft fade transitions between scenes
-        for (const s of SCENES) {
+        for (const s of scenes) {
           if (Math.abs(t - s.start) < 0.25 && s.start > 0) {
             const a = 1 - Math.abs(t - s.start) / 0.25;
             ctx.fillStyle = `rgba(2, 6, 23, ${a * 0.45})`;
@@ -1714,14 +1989,14 @@
         ctx.fillStyle = 'rgba(255,255,255,0.12)';
         ctx.fillRect(0, 0, W, 4);
         ctx.fillStyle = '#14b8a6';
-        ctx.fillRect(0, 0, W * clamp01(t / DURATION), 4);
+        ctx.fillRect(0, 0, W * clamp01(t / videoDuration), 4);
       }
 
       function updateUiIndicators(t) {
         scrubber.value = t.toFixed(2);
-        timecodeEl.textContent = `${fmtTime(t)} / 01:30`;
+        timecodeEl.textContent = `${fmtTime(t)} / ${fmtTime(videoDuration)}`;
 
-        const sIdx = SCENES.findIndex((s) => t >= s.start && t < s.end);
+        const sIdx = scenes.findIndex((s) => t >= s.start && t < s.end);
         if (sIdx !== lastSceneIdx) {
           lastSceneIdx = sIdx;
           document.querySelectorAll('.scene-btn').forEach((el) => {
@@ -1729,15 +2004,15 @@
           });
         }
 
-        const cIdx = SUBTITLES.findIndex((c) => t >= c.start && t < c.end);
+        const cIdx = subtitles.findIndex((c) => t >= c.start && t < c.end);
         if (cIdx !== lastCueIdx) {
           lastCueIdx = cIdx;
           document.querySelectorAll('.script-cue').forEach((el) => {
             const active = Number(el.dataset.cueIdx) === cIdx;
             el.classList.toggle('active', active);
-            if (active && playing) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            if (active && playing && !syncActive) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           });
-          if (playing && cIdx >= 0) speakPreviewCue(SUBTITLES[cIdx]);
+          if (playing && !syncActive && cIdx >= 0) speakPreviewCue(subtitles[cIdx]);
         }
       }
 
@@ -1749,11 +2024,12 @@
 
         triggerTimelineSfx(currentTime);
 
-        if (currentTime >= DURATION) {
-          currentTime = DURATION;
+        if (currentTime >= videoDuration) {
+          currentTime = videoDuration;
           renderFrame(currentTime);
           updateUiIndicators(currentTime);
-          if (recording) stopRecording();
+          if (syncActive) finishTapSync();
+          else if (recording) stopRecording();
           else pausePlayback();
           return;
         }
@@ -1761,14 +2037,14 @@
         renderFrame(currentTime);
         updateUiIndicators(currentTime);
         if (recording) {
-          recProgressFill.style.width = `${(currentTime / DURATION) * 100}%`;
+          recProgressFill.style.width = `${(currentTime / videoDuration) * 100}%`;
         }
         rafId = requestAnimationFrame(loop);
       }
 
       function startPlayback() {
         ensureAudio();
-        if (currentTime >= DURATION - 0.1) currentTime = 0;
+        if (currentTime >= videoDuration - 0.1) currentTime = 0;
         playing = true;
         btnPlay.textContent = '⏸ Jeda';
         lastWall = performance.now();
@@ -1786,7 +2062,7 @@
       }
 
       function seekTo(t) {
-        currentTime = Math.max(0, Math.min(DURATION, t));
+        currentTime = Math.max(0, Math.min(videoDuration, t));
         lastSfxKey = '';
         renderFrame(currentTime);
         updateUiIndicators(currentTime);
@@ -1825,17 +2101,18 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `siagamalaria-surveilans-90dtk-${mode === 'portrait' ? '9x16' : '16x9'}.webm`;
+          const secsLabel = Math.round(videoDuration);
+          a.download = `siagamalaria-surveilans-${secsLabel}dtk-${mode === 'portrait' ? '9x16' : '16x9'}.webm`;
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 4000);
           exportStatus.style.display = 'block';
           exportStatus.className = 'status-note';
-          exportStatus.textContent = '✓ Video 90 detik selesai diunduh (.webm)! File siap diunggah ke CapCut, Claude, YouTube, atau WhatsApp.';
+          exportStatus.textContent = `✓ Video ${secsLabel} detik selesai diunduh (.webm)! File siap diunggah ke CapCut, Claude, YouTube, atau WhatsApp.`;
           recProgressWrap.style.display = 'none';
           btnExport.disabled = false;
-          btnExport.textContent = '● Export Video 90dtk (.webm)';
+          btnExport.textContent = '● Export Video (.webm)';
         };
 
         recording = true;
@@ -1846,9 +2123,10 @@
         recProgressFill.style.width = '0%';
         exportStatus.style.display = 'block';
         exportStatus.className = 'status-note status-warn';
+        const secsLabel = Math.round(videoDuration);
         exportStatus.textContent = voBuffer
-          ? 'Merekam video 90 detik bersama audio voiceover Anda... Biarkan tab ini tetap terbuka sampai selesai.'
-          : 'Merekam video 90 detik (tanpa voiceover). Untuk ikut menyertakan suara laki-laki, unggah file MP3 terlebih dahulu.';
+          ? `Merekam video ${secsLabel} detik bersama audio voiceover Anda... Biarkan tab ini tetap terbuka sampai selesai.`
+          : `Merekam video ${secsLabel} detik (tanpa voiceover). Untuk ikut menyertakan suara laki-laki, unggah file MP3 terlebih dahulu.`;
 
         mediaRecorder.start(250);
         startVoFrom(0);
@@ -1897,15 +2175,104 @@
 
       chkSubtitle.onchange = () => renderFrame(currentTime);
 
+      // ============ TAP-TO-SYNC WIZARD ============
+      function updateSyncBanner() {
+        const total = syncWorkingCues.length;
+        const cur = syncWorkingCues[syncCueIdx];
+        const nxt = syncWorkingCues[syncCueIdx + 1];
+        syncProgress.textContent = `MODE TAP-TO-SYNC · KALIMAT ${syncCueIdx + 1} / ${total}`;
+        syncCurrentText.textContent = cur ? `"${cur.text}"` : 'Selesai!';
+        syncNextText.textContent = nxt
+          ? `Tekan SPASI saat pembicara mulai: "${nxt.text}"`
+          : 'Tekan SPASI saat kalimat terakhir selesai diucapkan.';
+      }
+
+      function startTapSync() {
+        if (recording) return;
+        pausePlayback();
+        syncWorkingCues = subtitles.map((c) => ({ ...c }));
+        syncCueIdx = 0;
+        if (syncWorkingCues.length > 0) syncWorkingCues[0].start = 0.05;
+        syncActive = true;
+        syncPanel.classList.add('open');
+        btnTapSync.disabled = true;
+        updateSyncBanner();
+        seekTo(0);
+        startPlayback();
+      }
+
+      function markNextSyncCue() {
+        if (!syncActive) return;
+        const nowT = Number(Math.max(0.2, currentTime).toFixed(2));
+        syncWorkingCues[syncCueIdx].end = nowT;
+        if (syncCueIdx + 1 < syncWorkingCues.length) {
+          syncCueIdx += 1;
+          syncWorkingCues[syncCueIdx].start = nowT;
+          updateSyncBanner();
+        } else {
+          finishTapSync();
+        }
+      }
+
+      function finishTapSync() {
+        if (!syncActive) return;
+        const endT = Math.max(
+          voBuffer ? voBuffer.duration : 0,
+          currentTime,
+          syncWorkingCues[syncWorkingCues.length - 1]?.start + 1.5 || 5,
+        );
+        for (let i = 0; i < syncWorkingCues.length; i++) {
+          if (syncWorkingCues[i].end <= syncWorkingCues[i].start) {
+            syncWorkingCues[i].end = Number(
+              (i + 1 < syncWorkingCues.length ? syncWorkingCues[i + 1].start : endT).toFixed(2),
+            );
+          }
+        }
+        subtitles = syncWorkingCues.map((c) => ({ ...c }));
+        syncActive = false;
+        syncPanel.classList.remove('open');
+        btnTapSync.disabled = false;
+        pausePlayback();
+        alignScenesToSubtitles();
+        seekTo(0);
+        srtStatus.style.color = '#5eead4';
+        srtStatus.textContent = `✓ Tersinkron lewat Tap-to-Sync (${subtitles.length} kalimat · ${videoDuration.toFixed(1)} dtk). Klik Unduh .srt untuk menyimpan!`;
+        exportStatus.style.display = 'block';
+        exportStatus.className = 'status-note';
+        exportStatus.textContent = '✓ Timing subtitle & perpindahan adegan berhasil disinkronkan! Silakan Putar Preview untuk cek.';
+      }
+
+      function cancelTapSync() {
+        syncActive = false;
+        syncPanel.classList.remove('open');
+        btnTapSync.disabled = false;
+        pausePlayback();
+      }
+
+      btnTapSync.onclick = startTapSync;
+      btnMarkNext.onclick = markNextSyncCue;
+      btnFinishSync.onclick = finishTapSync;
+      btnCancelSync.onclick = cancelTapSync;
+
+      document.addEventListener('keydown', (e) => {
+        if (!syncActive) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          markNextSyncCue();
+        }
+      });
+
       btnSrt.onclick = () => {
-        const srt = SUBTITLES.map(
+        const srt = subtitles.map(
           (c, i) => `${i + 1}\n${toSrtTime(c.start)} --> ${toSrtTime(c.end)}\n${c.text}\n`,
         ).join('\n');
         const blob = new Blob([srt], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'siagamalaria-subtitle-90dtk.srt';
+        a.download = `siagamalaria-subtitle-${Math.round(videoDuration)}dtk.srt`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1913,12 +2280,73 @@
       };
 
       btnCopyScript.onclick = async () => {
-        const fullText = SUBTITLES.map((c) => c.text).join(' ');
+        const fullText = subtitles.map((c) => c.text).join(' ');
         try {
           await navigator.clipboard.writeText(fullText);
           btnCopyScript.textContent = 'Tersalin!';
           setTimeout(() => (btnCopyScript.textContent = 'Salin Naskah'), 1800);
         } catch {}
+      };
+
+      btnAutoFit.onclick = () => {
+        if (!voBuffer) return;
+        const targetDur = Math.max(10, Number(voBuffer.duration.toFixed(2)));
+        const scale = targetDur / Math.max(1, videoDuration);
+        videoDuration = targetDur;
+        subtitles = subtitles.map((c) => ({
+          ...c,
+          start: Number((c.start * scale).toFixed(2)),
+          end: Number((c.end * scale).toFixed(2)),
+        }));
+        scenes = scenes.map((s) => ({
+          ...s,
+          start: Number((s.start * scale).toFixed(2)),
+          end: Number((s.end * scale).toFixed(2)),
+        }));
+        rebuildSceneChips();
+        rebuildScriptBox();
+        seekTo(0);
+        exportStatus.style.display = 'block';
+        exportStatus.className = 'status-note';
+        exportStatus.textContent = `✓ Durasi video & seluruh adegan disesuaikan otomatis ke ${targetDur.toFixed(1)} detik mengikuti audio Anda.`;
+      };
+
+      srtFile.onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = parseSrt(text);
+          if (parsed.length === 0) {
+            srtStatus.style.color = '#fca5a5';
+            srtStatus.textContent = 'File .srt tidak terbaca atau kosong. Pastikan formatnya standar (.srt).';
+            return;
+          }
+          subtitles = parsed;
+          alignScenesToSubtitles();
+          seekTo(0);
+          srtStatus.style.color = '#5eead4';
+          srtStatus.textContent = `✓ Terpasang: ${file.name} (${parsed.length} kalimat · ${videoDuration.toFixed(1)} dtk)`;
+          exportStatus.style.display = 'block';
+          exportStatus.className = 'status-note';
+          exportStatus.textContent = `✓ Subtitle dari ${file.name} aktif & perpindahan adegan sudah diselaraskan!`;
+        } catch {
+          srtStatus.style.color = '#fca5a5';
+          srtStatus.textContent = 'Gagal membaca file .srt.';
+        }
+      };
+
+      btnResetSync.onclick = () => {
+        cancelTapSync();
+        videoDuration = DEFAULT_DURATION;
+        scenes = DEFAULT_SCENES.map((s) => ({ ...s }));
+        subtitles = DEFAULT_SUBTITLES.map((c) => ({ ...c }));
+        srtFile.value = '';
+        srtStatus.style.color = '#94a3b8';
+        srtStatus.textContent = 'Saat ini memakai subtitle bawaan (16 kalimat · 90 dtk).';
+        rebuildSceneChips();
+        rebuildScriptBox();
+        seekTo(0);
       };
 
       voFile.onchange = async (e) => {
@@ -1931,8 +2359,12 @@
           voBuffer = await audioCtx.decodeAudioData(buf);
           voStatus.style.color = '#5eead4';
           voStatus.textContent = `✓ Terpasang: ${file.name} (${voBuffer.duration.toFixed(1)} dtk)`;
+          btnAutoFit.disabled = false;
+          btnAutoFit.textContent = `↔ Auto-Fit Video ke ${voBuffer.duration.toFixed(1)} dtk`;
         } catch {
           voBuffer = null;
+          btnAutoFit.disabled = true;
+          btnAutoFit.textContent = '↔ Auto-Fit Video ke Durasi Audio';
           voStatus.style.color = '#fca5a5';
           voStatus.textContent = 'Gagal membaca audio. Gunakan file MP3/WAV/M4A yang valid.';
         }
