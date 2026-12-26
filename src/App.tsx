@@ -165,18 +165,10 @@ export default function App() {
                 {settings.address} · Acuan: Permenkes No. 22/2022, KMK 1988/2024 &amp; WHO GHO
               </p>
             </div>
-            <div className="max-w-md sm:text-right leading-relaxed space-y-1">
+            <div className="max-w-md sm:text-right leading-relaxed">
               <p>
                 Peta ini merupakan alat bantu penapisan awal surveilans migrasi dan tidak menggantikan
                 diagnosis medis/laboratorium.
-              </p>
-              <p>
-                <a
-                  href="/studio-video.html"
-                  className="text-teal-800 hover:text-teal-950 font-semibold hover:underline underline-offset-2"
-                >
-                  Buka Studio Video Edukasi (90 Detik)
-                </a>
               </p>
             </div>
           </div>

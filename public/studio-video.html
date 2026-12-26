@@ -512,7 +512,7 @@
             </span>
           </div>
           <label class="toggle">
-            <input id="chkHideBadgeOnLogo" type="checkbox" checked />
+            <input id="chkHideBadgeOnLogo" type="checkbox" />
             Sembunyikan badge bawaan saat logo aktif
           </label>
         </div>
@@ -680,6 +680,8 @@
       let mode = 'landscape'; // 'landscape' | 'portrait'
       let logo169Img = null;
       let logo916Img = null;
+      let logo169BottomPct = 0.098;
+      let logo916BottomPct = 0.054;
       let currentTime = 0;
       let playing = false;
       let recording = false;
@@ -1069,14 +1071,30 @@
         ctx.restore();
       }
 
-      function drawHeaderBadge(W, portrait) {
-        const x = portrait ? 36 : 44;
-        const y = portrait ? 44 : 28;
+      function drawHeaderBadge(W, H, portrait, hasLogo, logoBottomPct) {
+        const bw = portrait ? 310 : 330;
+        const bh = 34;
+        let x, y;
+        if (hasLogo) {
+          if (portrait) {
+            // Logo 9:16 membentang di bagian atas; letakkan badge tepat di bawah pita logo
+            x = Math.round((W - bw) / 2);
+            const logoBottomPx = Math.round((logoBottomPct || 0.054) * H);
+            y = Math.max(82, Math.min(120, logoBottomPx + 12));
+          } else {
+            // Logo 16:9 berada di pojok kiri atas; letakkan badge di pojok kanan atas
+            x = W - bw - 36;
+            y = 20;
+          }
+        } else {
+          x = portrait ? 36 : 44;
+          y = portrait ? 44 : 28;
+        }
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-        ctx.strokeStyle = 'rgba(94, 234, 212, 0.35)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.4)';
         ctx.lineWidth = 1;
-        roundRect(x, y, portrait ? 310 : 330, 34, 17);
+        roundRect(x, y, bw, bh, 17);
         ctx.fill();
         ctx.stroke();
 
@@ -1601,9 +1619,9 @@
         drawBackgroundGrid(W, H, t, false);
 
         const bx = portrait ? 28 : 130;
-        const by = portrait ? 120 : 72;
+        const by = portrait ? 130 : 84;
         const bw = portrait ? W - 56 : W - 260;
-        const bh = portrait ? H * 0.65 : H * 0.74;
+        const bh = portrait ? H * 0.64 : H * 0.72;
 
         // Smooth scroll down inside form to Symptom section
         const scrollP = easeInOutCubic(seg(lt, 7.0, 9.2));
@@ -2041,8 +2059,9 @@
         }
 
         const activeLogo = portrait ? logo916Img : logo169Img;
+        const activeBottomPct = portrait ? logo916BottomPct : logo169BottomPct;
         if (!(activeLogo && chkHideBadgeOnLogo.checked)) {
-          drawHeaderBadge(W, portrait);
+          drawHeaderBadge(W, H, portrait, Boolean(activeLogo), activeBottomPct);
         }
         if (activeLogo) {
           ctx.drawImage(activeLogo, 0, 0, W, H);
@@ -2435,31 +2454,64 @@
       };
 
       // ============ OVERLAY LOGO PNG (16:9 & 9:16) ============
+      function detectLogoBottomPct(img, fallbackPct) {
+        try {
+          const sampleW = 160;
+          const sampleH = Math.max(40, Math.round((img.naturalHeight / Math.max(1, img.naturalWidth)) * sampleW));
+          const off = document.createElement('canvas');
+          off.width = sampleW;
+          off.height = sampleH;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0, sampleW, sampleH);
+          const data = octx.getImageData(0, 0, sampleW, Math.round(sampleH * 0.35)).data;
+          const scanH = Math.round(sampleH * 0.35);
+          let maxY = 0;
+          for (let y = 0; y < scanH; y++) {
+            for (let x = 0; x < sampleW; x++) {
+              const alpha = data[(y * sampleW + x) * 4 + 3];
+              if (alpha > 20) maxY = y;
+            }
+          }
+          if (maxY > 0) return Math.min(0.2, (maxY + 1) / sampleH);
+        } catch {}
+        return fallbackPct;
+      }
+
+      function applyLoadedLogo(img, slot, labelName, isDefault) {
+        const isLandscape = slot === '16:9';
+        const statusEl = isLandscape ? logo169Status : logo916Status;
+        const clearBtn = isLandscape ? btnClearLogo169 : btnClearLogo916;
+        const bottomPct = detectLogoBottomPct(img, isLandscape ? 0.098 : 0.054);
+        if (isLandscape) {
+          logo169Img = img;
+          logo169BottomPct = bottomPct;
+        } else {
+          logo916Img = img;
+          logo916BottomPct = bottomPct;
+        }
+        clearBtn.disabled = false;
+        const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
+        const expected = isLandscape ? 16 / 9 : 9 / 16;
+        const tolerance = isLandscape ? 0.25 : 0.12;
+        const mismatch = Math.abs(ratio - expected) > tolerance;
+        if (mismatch) {
+          statusEl.style.color = '#fde68a';
+          statusEl.textContent = `✓ Terpasang: ${labelName} (${img.naturalWidth}×${img.naturalHeight}) — rasio berbeda dari ${slot}, tetap ditampilkan penuh.`;
+        } else {
+          statusEl.style.color = '#5eead4';
+          statusEl.textContent = `✓ ${isDefault ? 'Logo bawaan aktif' : 'Terpasang'}: ${labelName} (${img.naturalWidth}×${img.naturalHeight})`;
+        }
+        renderFrame(currentTime);
+      }
+
       function loadLogoOverlay(file, slot) {
         if (!file) return;
         const isLandscape = slot === '16:9';
         const statusEl = isLandscape ? logo169Status : logo916Status;
-        const clearBtn = isLandscape ? btnClearLogo169 : btnClearLogo916;
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
-          img.onload = () => {
-            if (isLandscape) logo169Img = img;
-            else logo916Img = img;
-            clearBtn.disabled = false;
-            const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
-            const expected = isLandscape ? 16 / 9 : 9 / 16;
-            const tolerance = isLandscape ? 0.25 : 0.12;
-            const mismatch = Math.abs(ratio - expected) > tolerance;
-            if (mismatch) {
-              statusEl.style.color = '#fde68a';
-              statusEl.textContent = `✓ Terpasang: ${file.name} (${img.naturalWidth}×${img.naturalHeight}) — rasio berbeda dari ${slot}, tetap ditampilkan penuh.`;
-            } else {
-              statusEl.style.color = '#5eead4';
-              statusEl.textContent = `✓ Terpasang: ${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
-            }
-            renderFrame(currentTime);
-          };
+          img.onload = () => applyLoadedLogo(img, slot, file.name, false);
           img.onerror = () => {
             statusEl.style.color = '#fca5a5';
             statusEl.textContent = 'Gagal memuat gambar. Gunakan file PNG/WebP/JPG yang valid.';
@@ -2473,11 +2525,19 @@
         reader.readAsDataURL(file);
       }
 
+      function preloadDefaultLogo(url, slot, labelName) {
+        const img = new Image();
+        img.onload = () => applyLoadedLogo(img, slot, labelName, true);
+        img.onerror = () => {};
+        img.src = url;
+      }
+
       logo169File.onchange = (e) => loadLogoOverlay(e.target.files?.[0], '16:9');
       logo916File.onchange = (e) => loadLogoOverlay(e.target.files?.[0], '9:16');
 
       btnClearLogo169.onclick = () => {
         logo169Img = null;
+        logo169BottomPct = 0.098;
         logo169File.value = '';
         btnClearLogo169.disabled = true;
         logo169Status.style.color = '#94a3b8';
@@ -2487,6 +2547,7 @@
 
       btnClearLogo916.onclick = () => {
         logo916Img = null;
+        logo916BottomPct = 0.054;
         logo916File.value = '';
         btnClearLogo916.disabled = true;
         logo916Status.style.color = '#94a3b8';
@@ -2495,6 +2556,10 @@
       };
 
       chkHideBadgeOnLogo.onchange = () => renderFrame(currentTime);
+
+      // Preload logo resmi Puskesmas Cimaragas
+      preloadDefaultLogo('/assets/aistudio/Logo_16.9_PKM_2c8638ec.png', '16:9', 'Logo 16:9 Puskesmas');
+      preloadDefaultLogo('/assets/aistudio/Logo_9.16_PKM_168664f6.png', '9:16', 'Logo 9:16 Puskesmas');
 
       // Initial render
       renderFrame(0);
