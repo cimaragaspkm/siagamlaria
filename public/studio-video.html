@@ -605,8 +605,8 @@
         { start: 4.5, end: 9.0, text: 'Periksa darah di Puskesmas, walau belum demam. Di sini nyamuk penularnya masih ada.' },
         { start: 9.2, end: 13.5, text: 'Jawa Barat sudah bebas penularan malaria.' },
         { start: 13.5, end: 22.0, text: 'Namun bila pendatang dari daerah endemis seperti Papua membawa parasit lalu digigit nyamuk, penularan bisa terjadi lagi.' },
-        { start: 22.2, end: 27.5, text: 'Karena itu, Puskesmas Cimaragas menghadirkan GEMAR.' },
-        { start: 27.5, end: 36.0, text: 'Buka petanya, lalu cari daerah asal perjalanan Anda—seperti Kab. Mimika atau luar negeri—untuk melihat tingkat risiko.' },
+        { start: 22.2, end: 29.0, text: 'Karena itu, Puskesmas Cimaragas menghadirkan GEMAR: Gerakan Eliminasi Malaria, Antisipasi, dan Respons.' },
+        { start: 29.0, end: 36.0, text: 'Buka petanya, lalu cari daerah asal Anda—seperti Kab. Mimika atau luar negeri—untuk melihat tingkat risiko.' },
         { start: 36.2, end: 42.5, text: 'Klik Isi Form Lapor Mandiri. Lengkapi identitas, alamat domisili, dan tanggal tiba.' },
         { start: 42.5, end: 52.0, text: 'Pada bagian gejala, centang Tidak Ada Gejala meski belum demam—atau pilih demam, menggigil, sakit kepala, dan lemas.' },
         { start: 52.2, end: 56.5, text: 'Klik Kirim Laporan Skrining. Anda langsung mendapat kode referensi.' },
@@ -614,9 +614,9 @@
         { start: 62.2, end: 68.0, text: 'Sesuai pedoman Kemenkes, obat malaria hanya diberikan setelah hasil lab positif lewat tes cepat atau mikroskop.' },
         { start: 68.0, end: 73.5, text: 'Pengobatannya kombinasi artemisinin 3 hari, lalu primakuin sampai habis—jangan berhenti walau demam turun.' },
         { start: 73.5, end: 78.0, text: 'Jika positif, petugas melakukan penyelidikan epidemiologi ke rumah.' },
-        { start: 78.2, end: 83.2, text: 'Pekerja, pelajar, hingga keluarga yang pulang kampung, mari ikut serta.' },
-        { start: 83.2, end: 87.2, text: 'Pulang dari daerah endemis? Buka GEMAR, lapor, dan periksa darah.' },
-        { start: 87.2, end: 90.0, text: 'Jaga wilayah kita tetap bebas malaria.' },
+        { start: 78.2, end: 82.5, text: 'Pekerja, pelajar, hingga keluarga yang pulang kampung, mari ikut serta.' },
+        { start: 82.5, end: 87.3, text: 'Pulang dari daerah endemis? Buka gemarpkmcimaragas.pages.dev, lapor, dan periksa darah.' },
+        { start: 87.3, end: 90.0, text: 'Jaga wilayah kita tetap bebas malaria.' },
       ];
 
       let videoDuration = DEFAULT_DURATION;
@@ -1006,9 +1006,13 @@
         if (!chkTtsPreview.checked || voBuffer || recording || !('speechSynthesis' in window)) return;
         try {
           window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(cue.text);
+          const spokenText = cue.text
+            .replace(/gemarpkmcimaragas\.pages\.dev/gi, 'gemar p k m cimaragas titik pages titik dev')
+            .replace(/\bGEMAR\b/g, 'Gemar')
+            .replace(/\bRDT\b/g, 'R D T');
+          const u = new SpeechSynthesisUtterance(spokenText);
           u.lang = 'id-ID';
-          u.rate = 1.04;
+          u.rate = 1.02;
           const voices = window.speechSynthesis.getVoices();
           const idVoice = voices.find((v) => v.lang.toLowerCase().includes('id'));
           if (idVoice) u.voice = idVoice;
@@ -1111,6 +1115,252 @@
         ctx.restore();
       }
 
+      // ============ CUSTOM VECTOR MOTION-GRAPHIC ICONS ============
+      function drawMosquitoIcon(x, y, scale, t, alpha) {
+        const wingFlap = Math.sin(t * 36) * 0.42;
+        ctx.save();
+        ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Translucent fluttering wings
+        ctx.save();
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.34)';
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.save();
+        ctx.rotate(-0.55 + wingFlap);
+        ctx.beginPath(); ctx.ellipse(-10, -10, 14, 5, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.rotate(0.55 - wingFlap);
+        ctx.beginPath(); ctx.ellipse(10, -10, 14, 5, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+
+        // Delicate legs
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, 0); ctx.lineTo(-15, 7); ctx.lineTo(-20, 15);
+        ctx.moveTo(4, 0); ctx.lineTo(15, 7); ctx.lineTo(20, 15);
+        ctx.moveTo(-3, 5); ctx.lineTo(-12, 15); ctx.lineTo(-14, 23);
+        ctx.moveTo(3, 5); ctx.lineTo(12, 15); ctx.lineTo(14, 23);
+        ctx.stroke();
+
+        // Banded abdomen & thorax
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(0, 7, 4.5, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(-3.5, 4); ctx.lineTo(3.5, 4);
+        ctx.moveTo(-4, 8); ctx.lineTo(4, 8);
+        ctx.moveTo(-3.2, 12); ctx.lineTo(3.2, 12);
+        ctx.stroke();
+
+        // Head & proboscis
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(0, -4, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -20); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBloodDropIcon(x, y, scale, color, pulse) {
+        ctx.save();
+        ctx.translate(x, y);
+        const s = scale * (1 + (pulse || 0) * 0.08);
+        ctx.scale(s, s);
+        ctx.fillStyle = color || '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.bezierCurveTo(16, -2, 18, 18, 0, 20);
+        ctx.bezierCurveTo(-18, 18, -16, -2, 0, -22);
+        ctx.closePath();
+        ctx.fill();
+        // Specular highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(-5, 4, 3, 6.5, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        // Crisp medical cross inside
+        ctx.fillStyle = '#ffffff';
+        roundRect(-2.2, -1, 4.4, 13, 1.5); ctx.fill();
+        roundRect(-6.5, 3.3, 13, 4.4, 1.5); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawShieldCheckIcon(x, y, scale, color, t) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = color || '#0f766e';
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(18, -16);
+        ctx.lineTo(18, -1);
+        ctx.quadraticCurveTo(18, 16, 0, 24);
+        ctx.quadraticCurveTo(-18, 16, -18, -1);
+        ctx.lineTo(-18, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-7, 1);
+        ctx.lineTo(-2, 7);
+        ctx.lineTo(8, -5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawRdtCassetteIcon(x, y, scale, lt) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        // Cassette body
+        roundRect(-24, -30, 48, 60, 9);
+        ctx.fillStyle = '#e2e8f0'; ctx.fill();
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5; ctx.stroke();
+        // Result window
+        roundRect(-10, -20, 20, 26, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2; ctx.stroke();
+        // Control line (always lit)
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-7, -14, 14, 3);
+        // Test line blinking softly
+        const tAlpha = 0.35 + Math.abs(Math.sin(lt * 3)) * 0.65;
+        ctx.fillStyle = `rgba(220, 38, 38, ${tAlpha})`;
+        ctx.fillRect(-7, -4, 14, 3);
+        // Animated scan beam
+        const scanY = -19 + ((lt * 22) % 24);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.fillRect(-12, scanY, 24, 2.5);
+        // Blood sample well
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath(); ctx.arc(0, 17, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawMedicinePackIcon(x, y, scale, lt) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        roundRect(-26, -20, 52, 40, 8);
+        ctx.fillStyle = '#1e293b'; ctx.fill();
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.4; ctx.stroke();
+        // 6 blister pills illuminating sequentially
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            const idx = r * 3 + c;
+            const px = -14 + c * 14;
+            const py = -8 + r * 16;
+            const lit = ((lt * 1.4) % 4) > c;
+            ctx.fillStyle = lit ? '#34d399' : '#475569';
+            ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.beginPath(); ctx.arc(px - 1.4, py - 1.4, 1.6, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Small rotating check orbit ring
+        const ang = lt * 2.2;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, 32, ang, ang + Math.PI * 1.25); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawHouseNetIcon(x, y, scale, lt) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        // Expanding PE 1-2-5 radar ring
+        const ph = (lt * 0.75) % 1;
+        ctx.beginPath();
+        ctx.arc(0, 2, 16 + ph * 26, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - ph) * 0.7})`;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        // Roof
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(24, -4);
+        ctx.lineTo(-24, -4);
+        ctx.closePath();
+        ctx.fill();
+        // House body
+        roundRect(-17, -4, 34, 24, 4);
+        ctx.fillStyle = '#fef3c7'; ctx.fill();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.stroke();
+        // Door & check
+        roundRect(-5, 6, 10, 14, 2);
+        ctx.fillStyle = '#b45309'; ctx.fill();
+        // Small protective net arc above roof
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, 29, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      function drawGemarAcronymStrip(cx, cy, lt, startAt, portrait, compact) {
+        const items = [
+          { ch: 'G', word: 'Gerakan', col: '#0d9488' },
+          { ch: 'E', word: 'Eliminasi', col: '#0284c7' },
+          { ch: 'M', word: 'Malaria', col: '#dc2626' },
+          { ch: 'A', word: 'Antisipasi', col: '#d97706' },
+          { ch: 'R', word: 'Respons', col: '#059669' },
+        ];
+        const gap = compact ? 8 : (portrait ? 10 : 14);
+        const tw = compact ? (portrait ? 112 : 124) : (portrait ? 116 : 138);
+        const th = compact ? 38 : (portrait ? 68 : 74);
+        const totalW = items.length * tw + (items.length - 1) * gap;
+        items.forEach((it, i) => {
+          const p = easeOutBack(seg(lt, startAt + i * 0.14, startAt + 0.55 + i * 0.14));
+          if (p <= 0) return;
+          const x = cx - totalW / 2 + i * (tw + gap) + tw / 2;
+          ctx.save();
+          ctx.translate(x, cy);
+          ctx.scale(p, p);
+          roundRect(-tw / 2, -th / 2, tw, th, compact ? 10 : 12);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; ctx.fill();
+          ctx.strokeStyle = it.col; ctx.lineWidth = compact ? 1.8 : 2.2; ctx.stroke();
+          if (compact) {
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#5eead4';
+            ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(it.ch, -tw / 2 + 18, 0.5);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '600 12.5px "DM Sans", sans-serif';
+            ctx.fillText(it.word, -tw / 2 + 30, 0.5);
+          } else {
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = it.col;
+            ctx.font = `800 ${portrait ? 26 : 30}px "Plus Jakarta Sans", sans-serif`;
+            ctx.fillText(it.ch, 0, -10);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `600 ${portrait ? 12.5 : 13.5}px "DM Sans", sans-serif`;
+            ctx.fillText(it.word, 0, 18);
+          }
+          ctx.restore();
+        });
+      }
+
       // ============ SCENE 1: HOOK ============
       function renderScene1(W, H, t, lt, portrait) {
         drawBackgroundGrid(W, H, t, true);
@@ -1204,6 +1454,16 @@
         ctx.font = `500 ${portrait ? 20 : 19}px "DM Sans", sans-serif`;
         ctx.fillText('⚠  Nyamuk penular malaria masih ada di sekitar kita', cx, cy + (portrait ? 210 : 216));
         ctx.restore();
+
+        // Ambient kinetic vector motion-graphic icons (mosquito & blood drop)
+        const mxOff = portrait ? 235 : 430;
+        const mx = cx - mxOff + Math.sin(t * 1.6) * 26;
+        const my = cy - (portrait ? 235 : 115) + Math.cos(t * 2.4) * 18;
+        drawMosquitoIcon(mx, my, portrait ? 0.92 : 1.12, t, 0.85 * easeOutCubic(seg(t, 0.4, 1.2)));
+
+        const dx = cx + (portrait ? 235 : 430);
+        const dy = cy - (portrait ? 215 : 85) + Math.sin(t * 2.0) * 12;
+        drawBloodDropIcon(dx, dy, portrait ? 0.9 : 1.15, '#dc2626', Math.max(0, Math.sin(t * 4)));
       }
 
       // ============ SCENE 2: PETA INDONESIA ============
@@ -1337,6 +1597,18 @@
         ctx.fillText('Papua · Endemis Tinggi', papuaP.x - 10, papuaP.y + 26);
         ctx.fillStyle = '#a7f3d0';
         ctx.fillText('Jawa Barat · Bebas', jabarP.x - 6, jabarP.y + 26);
+
+        // Animated mosquito hovering cautiously near Jawa Barat (vector still exists!)
+        const mAng = lt * 2.1;
+        drawMosquitoIcon(
+          jabarP.x + Math.cos(mAng) * 34,
+          jabarP.y - 34 + Math.sin(mAng * 2) * 8,
+          0.62,
+          lt,
+          0.9 * easeOutCubic(seg(lt, 3.0, 4.0)),
+        );
+        // Shield badge near Jawa Barat
+        drawShieldCheckIcon(jabarP.x - 36, jabarP.y - 26, 0.56, '#059669', lt);
         ctx.restore();
 
         // Legend & risk callout cards
@@ -1612,6 +1884,15 @@
         }
         drawCursor(curX, curY, clamp01(clicking));
         ctx.restore();
+
+        // Kinetic GEMAR acronym strip appearing as narrator explains GEMAR
+        if (lt >= 0.4 && lt < 6.8) {
+          const stripFade = lt < 5.9 ? 1 : 1 - seg(lt, 5.9, 6.8);
+          ctx.save();
+          ctx.globalAlpha = stripFade;
+          drawGemarAcronymStrip(W / 2, portrait ? by + bh + 44 : H - 94, lt, 0.5, portrait, true);
+          ctx.restore();
+        }
       }
 
       // ============ SCENE 4: ISI FORM LAPOR MANDIRI ============
@@ -1732,6 +2013,13 @@
 
         ctx.restore();
 
+        // Floating side motion-graphic icons in landscape margins (cleanly outside browser frame)
+        if (!portrait) {
+          const fl = Math.sin(lt * 2.4) * 8;
+          drawShieldCheckIcon(66, H * 0.44 + fl, 0.92, '#0f766e', lt);
+          drawBloodDropIcon(W - 66, H * 0.44 - fl, 0.92, '#dc2626', Math.max(0, Math.sin(lt * 4)));
+        }
+
         // Floating highlight callout when "Tidak Ada Gejala" ticked
         if (lt >= 9.8) {
           const pop = easeOutBack(seg(lt, 9.8, 10.5));
@@ -1837,6 +2125,23 @@
         }
 
         ctx.restore();
+
+        // Celebratory geometric sparkle burst on card pop
+        if (lt > 0.3 && lt < 2.4) {
+          const bp = easeOutCubic(seg(lt, 0.3, 2.2));
+          const colors = ['#14b8a6', '#34d399', '#fbbf24', '#38bdf8'];
+          for (let i = 0; i < 14; i++) {
+            const ang = (i / 14) * Math.PI * 2;
+            const dist = (portrait ? 150 : 210) + bp * (portrait ? 140 : 190);
+            ctx.save();
+            ctx.globalAlpha = (1 - bp) * 0.85;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.72, 4 + (1 - bp) * 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
       }
 
       // ============ SCENE 6: LAB, OBAT & PE 1-2-5 ============
@@ -1909,23 +2214,37 @@
           ctx.stroke();
 
           if (portrait) {
-            ctx.font = '46px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(c.icon, -cw / 2 + 64, 0);
+            if (i === 0) drawRdtCassetteIcon(-cw / 2 + 64, 0, 0.85, lt);
+            else if (i === 1) drawMedicinePackIcon(-cw / 2 + 64, 0, 0.85, lt);
+            else drawHouseNetIcon(-cw / 2 + 64, 0, 0.9, lt);
             ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
             ctx.fillStyle = '#ffffff';
             ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText(c.title, -cw / 2 + 118, -28);
+            ctx.fillText(c.title, -cw / 2 + 124, -36);
             ctx.fillStyle = '#e2e8f0';
             ctx.font = '500 17px "DM Sans", sans-serif';
-            ctx.fillText(c.line1, -cw / 2 + 118, 6);
+            ctx.fillText(c.line1, -cw / 2 + 124, -4);
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(c.line2, -cw / 2 + 118, 34);
+            ctx.fillText(c.line2, -cw / 2 + 124, 24);
+
+            // 3-day blister pill indicators also visible in portrait!
+            if (i === 1) {
+              for (let d = 0; d < 3; d++) {
+                const lit = lt > 6.2 + d * 1.1;
+                roundRect(-cw / 2 + 124 + d * 52, 40, 42, 22, 6);
+                ctx.fillStyle = lit ? '#059669' : '#1e293b'; ctx.fill();
+                ctx.fillStyle = lit ? '#ffffff' : '#64748b';
+                ctx.font = '700 11px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`H${d + 1}`, -cw / 2 + 145 + d * 52, 51.5);
+              }
+            }
           } else {
-            ctx.font = '54px sans-serif';
+            if (i === 0) drawRdtCassetteIcon(0, -82, 1.05, lt);
+            else if (i === 1) drawMedicinePackIcon(0, -82, 1.05, lt);
+            else drawHouseNetIcon(0, -82, 1.12, lt);
             ctx.textAlign = 'center';
-            ctx.fillText(c.icon, 0, -72);
             ctx.fillStyle = '#ffffff';
             ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
             ctx.fillText(c.title, 0, -10);
@@ -1957,36 +2276,58 @@
         drawBackgroundGrid(W, H, t, true);
 
         const cx = W / 2;
-        const cy = portrait ? H * 0.44 : H * 0.45;
+        const cy = portrait ? H * 0.46 : H * 0.47;
         const p = easeOutCubic(seg(lt, 0.2, 1.0));
+
+        // Ambient floating icons
+        const bob = Math.sin(lt * 2.2) * 10;
+        drawShieldCheckIcon(portrait ? 96 : 140, portrait ? 210 + bob : H * 0.44 + bob, portrait ? 0.85 : 1.1, '#0f766e', lt);
+        drawBloodDropIcon(portrait ? W - 96 : W - 140, portrait ? 210 - bob : H * 0.44 - bob, portrait ? 0.82 : 1.05, '#dc2626', Math.max(0, Math.sin(lt * 3.5)));
+
+        // Kinetic G-E-M-A-R letter cards above headline
+        drawGemarAcronymStrip(cx, cy - (portrait ? 210 : 178), lt, 0.15, portrait, false);
 
         ctx.save();
         ctx.globalAlpha = p;
         ctx.textAlign = 'center';
 
         ctx.fillStyle = '#5eead4';
-        ctx.font = '700 15px "DM Sans", sans-serif';
-        ctx.fillText('PEKERJA  ·  PELAJAR  ·  KELUARGA PULANG KAMPUNG', cx, cy - (portrait ? 168 : 138));
+        ctx.font = '700 14px "DM Sans", sans-serif';
+        ctx.fillText('PEKERJA  ·  PELAJAR  ·  KELUARGA PULANG KAMPUNG', cx, cy - (portrait ? 132 : 108));
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = `800 ${portrait ? 46 : 56}px "Plus Jakarta Sans", sans-serif`;
-        ctx.fillText('Lapor & Periksa Darah', cx, cy - (portrait ? 100 : 72));
+        ctx.font = `800 ${portrait ? 44 : 52}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillText('Lapor & Periksa Darah', cx, cy - (portrait ? 78 : 50));
         ctx.fillStyle = '#5eead4';
-        ctx.font = `700 ${portrait ? 26 : 32}px "Plus Jakarta Sans", sans-serif`;
-        ctx.fillText('Jaga Wilayah Kita Tetap Bebas Malaria', cx, cy - (portrait ? 42 : -4));
+        ctx.font = `700 ${portrait ? 24 : 29}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillText('Jaga Wilayah Kita Tetap Bebas Malaria', cx, cy - (portrait ? 26 : 4));
 
-        // URL box
-        const pUrl = easeOutBack(seg(lt, 1.4, 2.2));
+        // URL box with gleaming light sweep shimmer
+        const pUrl = easeOutBack(seg(lt, 1.2, 2.0));
         ctx.save();
-        ctx.translate(cx, cy + (portrait ? 60 : 88));
+        ctx.translate(cx, cy + (portrait ? 66 : 84));
         ctx.scale(pUrl, pUrl);
         const uw = portrait ? W - 84 : 620;
-        roundRect(-uw / 2, -40, uw, 80, 16);
+        roundRect(-uw / 2, -42, uw, 84, 16);
         ctx.fillStyle = '#0f766e'; ctx.fill();
+        // Shimmer sweep clipped inside CTA box
+        ctx.save();
+        roundRect(-uw / 2, -42, uw, 84, 16);
+        ctx.clip();
+        const shimX = -uw / 2 - 140 + ((lt * 220) % (uw + 280));
+        const sGrad = ctx.createLinearGradient(shimX - 60, 0, shimX + 60, 0);
+        sGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        sGrad.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+        sGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sGrad;
+        ctx.fillRect(shimX - 60, -42, 120, 84);
+        ctx.restore();
+
+        roundRect(-uw / 2, -42, uw, 84, 16);
         ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = '#ccfbf1';
         ctx.font = '600 13px "DM Sans", sans-serif';
-        ctx.fillText('Kunjungi sekarang:', 0, -14);
+        ctx.fillText('Kunjungi sekarang:', 0, -15);
         ctx.fillStyle = '#ffffff';
         ctx.font = `700 ${portrait ? 21 : 25}px "JetBrains Mono", monospace`;
         ctx.fillText('gemarpkmcimaragas.pages.dev', 0, 16);
@@ -1994,7 +2335,7 @@
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 15px "DM Sans", sans-serif';
-        ctx.fillText('#Malaria  ·  #SurveilansMigrasi  ·  #GEMAR', cx, cy + (portrait ? 160 : 176));
+        ctx.fillText('#Malaria  ·  #SurveilansMigrasi  ·  #GEMAR', cx, cy + (portrait ? 164 : 172));
         ctx.restore();
       }
 
