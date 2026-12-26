@@ -469,6 +469,55 @@
         </div>
 
         <div class="box">
+          <h2>Overlay Logo PNG (16:9 &amp; 9:16)</h2>
+          <p>
+            Unggah gambar <strong>PNG transparan</strong> seukuran bingkai video (logo sudah Anda
+            posisikan &amp; atur ukurannya di pojok atas). Logo otomatis tampil stabil sesuai rasio
+            layar yang sedang aktif.
+          </p>
+          <div class="file-drop">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <strong style="font-size: 11.5px; color: #e2e8f0">Logo Landscape (16:9)</strong>
+              <button
+                class="nudge-btn"
+                id="btnClearLogo169"
+                type="button"
+                disabled
+                style="padding: 2px 8px"
+              >
+                Hapus
+              </button>
+            </div>
+            <input id="logo169File" type="file" accept="image/*" />
+            <span id="logo169Status" style="font-size: 11px; color: #94a3b8">
+              Belum ada overlay logo 16:9 diunggah.
+            </span>
+          </div>
+          <div class="file-drop">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <strong style="font-size: 11.5px; color: #e2e8f0">Logo Portrait / Reels (9:16)</strong>
+              <button
+                class="nudge-btn"
+                id="btnClearLogo916"
+                type="button"
+                disabled
+                style="padding: 2px 8px"
+              >
+                Hapus
+              </button>
+            </div>
+            <input id="logo916File" type="file" accept="image/*" />
+            <span id="logo916Status" style="font-size: 11px; color: #94a3b8">
+              Belum ada overlay logo 9:16 diunggah.
+            </span>
+          </div>
+          <label class="toggle">
+            <input id="chkHideBadgeOnLogo" type="checkbox" checked />
+            Sembunyikan badge bawaan saat logo aktif
+          </label>
+        </div>
+
+        <div class="box">
           <h2>Voiceover Laki-laki Bahasa Indonesia</h2>
           <p>
             Untuk suara laki-laki yang paling natural dan ikut tersimpan di dalam file video, buat
@@ -601,6 +650,13 @@
       const chkSubtitle = document.getElementById('chkSubtitle');
       const chkSfx = document.getElementById('chkSfx');
       const chkTtsPreview = document.getElementById('chkTtsPreview');
+      const logo169File = document.getElementById('logo169File');
+      const logo169Status = document.getElementById('logo169Status');
+      const btnClearLogo169 = document.getElementById('btnClearLogo169');
+      const logo916File = document.getElementById('logo916File');
+      const logo916Status = document.getElementById('logo916Status');
+      const btnClearLogo916 = document.getElementById('btnClearLogo916');
+      const chkHideBadgeOnLogo = document.getElementById('chkHideBadgeOnLogo');
       const voFile = document.getElementById('voFile');
       const voStatus = document.getElementById('voStatus');
       const exportStatus = document.getElementById('exportStatus');
@@ -622,6 +678,8 @@
       const scriptTitle = document.getElementById('scriptTitle');
 
       let mode = 'landscape'; // 'landscape' | 'portrait'
+      let logo169Img = null;
+      let logo916Img = null;
       let currentTime = 0;
       let playing = false;
       let recording = false;
@@ -1394,7 +1452,7 @@
         ctx.scale(scale, scale);
         ctx.translate(-(W / 2 + (focusX - W / 2) * zoomP * 0.65), -(H / 2 + (focusY - H / 2) * zoomP * 0.65));
 
-        drawBrowserFrame(bx, by, bw, bh, 'siagamalaria.cimaragaspkm.workers.dev', 'Peta Risiko');
+        drawBrowserFrame(bx, by, bw, bh, 'siagamalaria.pkmcimaragas.workers.dev', 'Peta Risiko');
 
         const innerY = by + 98;
         ctx.fillStyle = '#0f172a';
@@ -1549,7 +1607,7 @@
 
         // Smooth scroll down inside form to Symptom section
         const scrollP = easeInOutCubic(seg(lt, 7.0, 9.2));
-        drawBrowserFrame(bx, by, bw, bh, 'siagamalaria.cimaragaspkm.workers.dev', 'Lapor Mandiri');
+        drawBrowserFrame(bx, by, bw, bh, 'siagamalaria.pkmcimaragas.workers.dev', 'Lapor Mandiri');
 
         ctx.save();
         ctx.beginPath();
@@ -1575,10 +1633,10 @@
         ctx.fillText('1. Identitas & Kontak', fx, sy + 76);
 
         const typeP = (str, a, b) => str.slice(0, Math.floor(str.length * seg(lt, a, b)));
-        drawFormField(fx, sy + 90, fw, 'Nama Lengkap *', typeP('Budi Santoso', 0.8, 2.3), lt > 0.7 && lt < 2.4);
+        drawFormField(fx, sy + 90, fw, 'Nama Lengkap *', typeP('Rian Rimenda', 0.8, 2.3), lt > 0.7 && lt < 2.4);
         const half = (fw - 16) / 2;
         drawFormField(fx, sy + 150, half, 'Usia *', typeP('29', 2.4, 2.9), lt > 2.3 && lt < 3.0);
-        drawFormField(fx + half + 16, sy + 150, half, 'No. WhatsApp *', typeP('0812-3456-7890', 3.0, 4.4), lt > 2.9 && lt < 4.5);
+        drawFormField(fx + half + 16, sy + 150, half, 'No. WhatsApp *', typeP('08987585397', 3.0, 4.4), lt > 2.9 && lt < 4.5);
         drawFormField(fx, sy + 210, fw, 'Alamat Domisili Sekarang *', typeP('Dusun Sukamaju RT 02/01, Desa Cimaragas', 4.5, 6.2), lt > 4.4 && lt < 6.3);
 
         // Section 2
@@ -1913,7 +1971,7 @@
         ctx.fillText('Kunjungi sekarang:', 0, -14);
         ctx.fillStyle = '#ffffff';
         ctx.font = `700 ${portrait ? 21 : 25}px "JetBrains Mono", monospace`;
-        ctx.fillText('siagamalaria.cimaragaspkm.workers.dev', 0, 16);
+        ctx.fillText('siagamalaria.pkmcimaragas.workers.dev', 0, 16);
         ctx.restore();
 
         ctx.fillStyle = '#94a3b8';
@@ -1982,7 +2040,13 @@
           }
         }
 
-        drawHeaderBadge(W, portrait);
+        const activeLogo = portrait ? logo916Img : logo169Img;
+        if (!(activeLogo && chkHideBadgeOnLogo.checked)) {
+          drawHeaderBadge(W, portrait);
+        }
+        if (activeLogo) {
+          ctx.drawImage(activeLogo, 0, 0, W, H);
+        }
         drawSubtitle(W, H, t, portrait);
 
         // Thin progress bar along top edge
@@ -2369,6 +2433,68 @@
           voStatus.textContent = 'Gagal membaca audio. Gunakan file MP3/WAV/M4A yang valid.';
         }
       };
+
+      // ============ OVERLAY LOGO PNG (16:9 & 9:16) ============
+      function loadLogoOverlay(file, slot) {
+        if (!file) return;
+        const isLandscape = slot === '16:9';
+        const statusEl = isLandscape ? logo169Status : logo916Status;
+        const clearBtn = isLandscape ? btnClearLogo169 : btnClearLogo916;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            if (isLandscape) logo169Img = img;
+            else logo916Img = img;
+            clearBtn.disabled = false;
+            const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
+            const expected = isLandscape ? 16 / 9 : 9 / 16;
+            const tolerance = isLandscape ? 0.25 : 0.12;
+            const mismatch = Math.abs(ratio - expected) > tolerance;
+            if (mismatch) {
+              statusEl.style.color = '#fde68a';
+              statusEl.textContent = `✓ Terpasang: ${file.name} (${img.naturalWidth}×${img.naturalHeight}) — rasio berbeda dari ${slot}, tetap ditampilkan penuh.`;
+            } else {
+              statusEl.style.color = '#5eead4';
+              statusEl.textContent = `✓ Terpasang: ${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+            }
+            renderFrame(currentTime);
+          };
+          img.onerror = () => {
+            statusEl.style.color = '#fca5a5';
+            statusEl.textContent = 'Gagal memuat gambar. Gunakan file PNG/WebP/JPG yang valid.';
+          };
+          img.src = String(reader.result);
+        };
+        reader.onerror = () => {
+          statusEl.style.color = '#fca5a5';
+          statusEl.textContent = 'Gagal membaca file gambar.';
+        };
+        reader.readAsDataURL(file);
+      }
+
+      logo169File.onchange = (e) => loadLogoOverlay(e.target.files?.[0], '16:9');
+      logo916File.onchange = (e) => loadLogoOverlay(e.target.files?.[0], '9:16');
+
+      btnClearLogo169.onclick = () => {
+        logo169Img = null;
+        logo169File.value = '';
+        btnClearLogo169.disabled = true;
+        logo169Status.style.color = '#94a3b8';
+        logo169Status.textContent = 'Belum ada overlay logo 16:9 diunggah.';
+        renderFrame(currentTime);
+      };
+
+      btnClearLogo916.onclick = () => {
+        logo916Img = null;
+        logo916File.value = '';
+        btnClearLogo916.disabled = true;
+        logo916Status.style.color = '#94a3b8';
+        logo916Status.textContent = 'Belum ada overlay logo 9:16 diunggah.';
+        renderFrame(currentTime);
+      };
+
+      chkHideBadgeOnLogo.onchange = () => renderFrame(currentTime);
 
       // Initial render
       renderFrame(0);
