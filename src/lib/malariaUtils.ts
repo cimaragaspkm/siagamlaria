@@ -99,7 +99,7 @@ export function buildCitizenToStaffWaUrl(
 
   const lines = [
     `Halo Petugas ${settings.puskesmasName},`,
-    `Saya telah mengisi laporan skrining migrasi malaria melalui SiagaMalaria:`,
+    `Saya telah mengisi laporan skrining migrasi malaria melalui GEMAR:`,
     ``,
     `Kode Laporan: ${report.referenceCode}`,
     `Nama: ${report.fullName}`,

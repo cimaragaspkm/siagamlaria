@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Studio Video 90 Detik — SiagaMalaria</title>
+    <title>Studio Video 90 Detik — GEMAR Puskesmas Cimaragas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -394,11 +394,11 @@
       <div class="brand">
         <div class="brand-dot"></div>
         <div>
-          <h1>Studio Video 90 Detik · SiagaMalaria</h1>
+          <h1>Studio Video 90 Detik · GEMAR Puskesmas Cimaragas</h1>
           <span>Motion Graphic · Zoom Layar · Simulasi Form · Subtitle Sinkron</span>
         </div>
       </div>
-      <a class="back-link" href="/">← Kembali ke Aplikasi SiagaMalaria</a>
+      <a class="back-link" href="/">← Kembali ke Aplikasi GEMAR</a>
     </header>
 
     <main>
@@ -593,7 +593,7 @@
       const DEFAULT_SCENES = [
         { id: 0, start: 0, end: 9, origLen: 9, label: '1. Hook' },
         { id: 1, start: 9, end: 22, origLen: 13, label: '2. Peta RI' },
-        { id: 2, start: 22, end: 36, origLen: 14, label: '3. Cek SiagaMalaria' },
+        { id: 2, start: 22, end: 36, origLen: 14, label: '3. Cek GEMAR' },
         { id: 3, start: 36, end: 52, origLen: 16, label: '4. Isi Form' },
         { id: 4, start: 52, end: 62, origLen: 10, label: '5. Kode & WA' },
         { id: 5, start: 62, end: 78, origLen: 16, label: '6. Lab, Obat & PE' },
@@ -605,7 +605,7 @@
         { start: 4.5, end: 9.0, text: 'Periksa darah di Puskesmas, walau belum demam. Di sini nyamuk penularnya masih ada.' },
         { start: 9.2, end: 13.5, text: 'Jawa Barat sudah bebas penularan malaria.' },
         { start: 13.5, end: 22.0, text: 'Namun bila pendatang dari daerah endemis seperti Papua membawa parasit lalu digigit nyamuk, penularan bisa terjadi lagi.' },
-        { start: 22.2, end: 27.5, text: 'Karena itu, Puskesmas Cimaragas menghadirkan SiagaMalaria.' },
+        { start: 22.2, end: 27.5, text: 'Karena itu, Puskesmas Cimaragas menghadirkan GEMAR.' },
         { start: 27.5, end: 36.0, text: 'Buka petanya, lalu cari daerah asal perjalanan Anda—seperti Kab. Mimika atau luar negeri—untuk melihat tingkat risiko.' },
         { start: 36.2, end: 42.5, text: 'Klik Isi Form Lapor Mandiri. Lengkapi identitas, alamat domisili, dan tanggal tiba.' },
         { start: 42.5, end: 52.0, text: 'Pada bagian gejala, centang Tidak Ada Gejala meski belum demam—atau pilih demam, menggigil, sakit kepala, dan lemas.' },
@@ -615,7 +615,7 @@
         { start: 68.0, end: 73.5, text: 'Pengobatannya kombinasi artemisinin 3 hari, lalu primakuin sampai habis—jangan berhenti walau demam turun.' },
         { start: 73.5, end: 78.0, text: 'Jika positif, petugas melakukan penyelidikan epidemiologi ke rumah.' },
         { start: 78.2, end: 83.2, text: 'Pekerja, pelajar, hingga keluarga yang pulang kampung, mari ikut serta.' },
-        { start: 83.2, end: 87.2, text: 'Pulang dari daerah endemis? Buka SiagaMalaria, lapor, dan periksa darah.' },
+        { start: 83.2, end: 87.2, text: 'Pulang dari daerah endemis? Buka GEMAR, lapor, dan periksa darah.' },
         { start: 87.2, end: 90.0, text: 'Jaga wilayah kita tetap bebas malaria.' },
       ];
 
@@ -1107,7 +1107,7 @@
         ctx.font = '600 13px "DM Sans", sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText('SiagaMalaria · Puskesmas Cimaragas', x + 31, y + 17.5);
+        ctx.fillText('GEMAR · Puskesmas Cimaragas', x + 31, y + 17.5);
         ctx.restore();
       }
 
@@ -1421,12 +1421,12 @@
 
         ctx.fillStyle = '#0f172a';
         ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('SiagaMalaria', x + 20, ty + 24);
+        ctx.fillText('GEMAR', x + 20, ty + 24);
 
         const navs = ['Peta Risiko', 'Lapor Mandiri', 'Panduan', 'Petugas'];
         if (w > 580) {
           ctx.font = '600 12.5px "DM Sans", sans-serif';
-          let nx = x + 170;
+          let nx = x + 120;
           navs.forEach((n) => {
             const act = n === activeNav;
             ctx.fillStyle = act ? '#0f766e' : '#64748b';
@@ -1470,7 +1470,7 @@
         ctx.scale(scale, scale);
         ctx.translate(-(W / 2 + (focusX - W / 2) * zoomP * 0.65), -(H / 2 + (focusY - H / 2) * zoomP * 0.65));
 
-        drawBrowserFrame(bx, by, bw, bh, 'siagamalaria.pkmcimaragas.workers.dev', 'Peta Risiko');
+        drawBrowserFrame(bx, by, bw, bh, 'gemarpkmcimaragas.pages.dev', 'Peta Risiko');
 
         const innerY = by + 98;
         ctx.fillStyle = '#0f172a';
@@ -1625,7 +1625,7 @@
 
         // Smooth scroll down inside form to Symptom section
         const scrollP = easeInOutCubic(seg(lt, 7.0, 9.2));
-        drawBrowserFrame(bx, by, bw, bh, 'siagamalaria.pkmcimaragas.workers.dev', 'Lapor Mandiri');
+        drawBrowserFrame(bx, by, bw, bh, 'gemarpkmcimaragas.pages.dev', 'Lapor Mandiri');
 
         ctx.save();
         ctx.beginPath();
@@ -1989,12 +1989,12 @@
         ctx.fillText('Kunjungi sekarang:', 0, -14);
         ctx.fillStyle = '#ffffff';
         ctx.font = `700 ${portrait ? 21 : 25}px "JetBrains Mono", monospace`;
-        ctx.fillText('siagamalaria.pkmcimaragas.workers.dev', 0, 16);
+        ctx.fillText('gemarpkmcimaragas.pages.dev', 0, 16);
         ctx.restore();
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 15px "DM Sans", sans-serif';
-        ctx.fillText('#Malaria  ·  #SurveilansMigrasi  ·  #BebasMalaria', cx, cy + (portrait ? 160 : 176));
+        ctx.fillText('#Malaria  ·  #SurveilansMigrasi  ·  #GEMAR', cx, cy + (portrait ? 160 : 176));
         ctx.restore();
       }
 
@@ -2185,7 +2185,7 @@
           const a = document.createElement('a');
           a.href = url;
           const secsLabel = Math.round(videoDuration);
-          a.download = `siagamalaria-surveilans-${secsLabel}dtk-${mode === 'portrait' ? '9x16' : '16x9'}.webm`;
+          a.download = `gemar-surveilans-${secsLabel}dtk-${mode === 'portrait' ? '9x16' : '16x9'}.webm`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -2355,7 +2355,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `siagamalaria-subtitle-${Math.round(videoDuration)}dtk.srt`;
+        a.download = `gemar-subtitle-${Math.round(videoDuration)}dtk.srt`;
         document.body.appendChild(a);
         a.click();
         a.remove();

@@ -160,7 +160,12 @@ export default function App() {
         <footer className="border-t border-slate-200 bg-white mt-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
             <div>
-              <p className="font-semibold text-slate-800">{settings.puskesmasName}</p>
+              <p className="font-semibold text-slate-800">
+                GEMAR · {settings.puskesmasName}
+              </p>
+              <p className="mt-0.5 text-slate-600">
+                Gerakan Eliminasi Malaria, Antisipasi, dan Respons
+              </p>
               <p className="mt-0.5">
                 {settings.address} · Acuan: Permenkes No. 22/2022, KMK 1988/2024 &amp; WHO GHO
               </p>

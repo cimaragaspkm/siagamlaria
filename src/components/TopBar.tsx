@@ -30,10 +30,11 @@ export function TopBar({ activeView, onNavigate }: TopBarProps) {
         <button
           type="button"
           onClick={() => handleSelect('peta')}
+          title="GEMAR — Gerakan Eliminasi Malaria, Antisipasi, dan Respons"
           className="text-lg font-bold tracking-tight text-slate-900 hover:text-teal-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          SiagaMalaria
+          GEMAR
         </button>
 
         {/* Zone 2: Concise single-line navigation links */}

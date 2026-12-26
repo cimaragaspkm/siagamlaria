@@ -153,7 +153,7 @@ export function GuidelinesView({ settings, onStartReport, onOpenMap }: Guideline
           </table>
         </div>
         <p className="text-xs text-slate-500">
-          Untuk data luar negeri, SiagaMalaria menggunakan indikator insiden malaria per 1.000 penduduk dari{' '}
+          Untuk data luar negeri, GEMAR menggunakan indikator insiden malaria per 1.000 penduduk dari{' '}
           <strong>WHO Global Health Observatory (GHO)</strong> dan <strong>WHO World Malaria Report</strong>.
           Beberapa negara besar hanya memiliki transmisi malaria di wilayah provinsi atau hutan tertentu.
         </p>
