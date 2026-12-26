@@ -159,16 +159,23 @@ export default function App() {
 
         <footer className="border-t border-slate-200 bg-white mt-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
-            <div>
-              <p className="font-semibold text-slate-800">
-                GEMAR · {settings.puskesmasName}
-              </p>
-              <p className="mt-0.5 text-slate-600">
-                Gerakan Eliminasi Malaria, Antisipasi, dan Respons
-              </p>
-              <p className="mt-0.5">
-                {settings.address} · Acuan: Permenkes No. 22/2022, KMK 1988/2024 &amp; WHO GHO
-              </p>
+            <div className="flex items-start gap-3">
+              <img
+                src="/assets/aistudio/Logo_Puskesmas_Cimaragas_-_Only_69aa4767.png"
+                alt="Logo Puskesmas Cimaragas"
+                className="w-9 h-9 object-contain shrink-0 mt-0.5"
+              />
+              <div>
+                <p className="font-semibold text-slate-800">
+                  GEMAR · {settings.puskesmasName}
+                </p>
+                <p className="mt-0.5 text-slate-600">
+                  Gerakan Eliminasi Malaria, Antisipasi, dan Respons
+                </p>
+                <p className="mt-0.5">
+                  {settings.address} · Acuan: Permenkes No. 22/2022, KMK 1988/2024 &amp; WHO GHO
+                </p>
+              </div>
             </div>
             <div className="max-w-md sm:text-right leading-relaxed">
               <p>

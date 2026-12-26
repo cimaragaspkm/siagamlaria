@@ -26,15 +26,20 @@ export function TopBar({ activeView, onNavigate }: TopBarProps) {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line brand wordmark */}
+        {/* Zone 1: Brand emblem + single-line wordmark */}
         <button
           type="button"
           onClick={() => handleSelect('peta')}
           title="GEMAR — Gerakan Eliminasi Malaria, Antisipasi, dan Respons"
-          className="text-lg font-bold tracking-tight text-slate-900 hover:text-teal-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 hover:text-teal-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          GEMAR
+          <img
+            src="/assets/aistudio/Logo_Puskesmas_Cimaragas_-_Only_69aa4767.png"
+            alt="Logo Puskesmas Cimaragas"
+            className="w-8 h-8 object-contain shrink-0"
+          />
+          <span>GEMAR</span>
         </button>
 
         {/* Zone 2: Concise single-line navigation links */}
